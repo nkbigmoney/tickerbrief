@@ -12,6 +12,9 @@ Type a stock ticker and TickerBrief turns the company's income statement, balanc
 ## What is in the box
 
 - **Scorecard.** Sales growth, profit margin, P/E, debt-to-equity, short-term cushion (current ratio) and return on equity. Each card has the number, a grade, a sentence about this company, and a question worth asking next.
+- **Buy strength.** One score out of 100 that rolls the six scorecard measures together at today's share price, with the points each measure contributed.
+- **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, with the strongest figure in each row marked.
+- **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
 - **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
 - **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
 - **Sign-in.** Auth.js with GitHub and Google OAuth, plus an optional guest mode for quick testing.
@@ -113,7 +116,22 @@ Grades use fixed rules of thumb from `lib/metrics.ts`. They are not adjusted by 
 | Short-term cushion | current assets ÷ current liabilities | ≥ 1.5 comfortable · ≥ 1 adequate · below: tight |
 | Return on equity | net income ÷ shareholder equity | ≥ 15% efficient · ≥ 8% reasonable · below: weak |
 
-P/E is described rather than judged: a high P/E is not "bad" and a low one is not "good", so it never appears as a strength.
+P/E is described rather than judged: a high P/E is not "bad" and a low one is not "good", so the scorecard never lists it as a strength. The buy strength score below does count price: paying less for each $1 of profit earns more points.
+
+### Buy strength
+
+`lib/strength.ts` turns the same six measures into points and adds them up to a score out of 100. Each measure earns points on a straight line between a "nothing" level and a "full marks" level. Measures that cannot be calculated are left out and the rest are scaled back up to 100; fewer than three gives no score.
+
+| Measure | Points | Scores nothing at | Full marks at |
+| --- | --- | --- | --- |
+| Sales growth | 20 | −5% | 15% |
+| Profit margin | 20 | 0% | 20% |
+| Price (P/E) | 20 | 45× or no profit | 12× |
+| Debt-to-equity | 15 | 2.5× or negative equity | 0 |
+| Short-term cushion | 10 | 0.5× | 2× |
+| Return on equity | 15 | 0% | 20% |
+
+70 and up is strong, 50 moderate, 30 weak, below that very weak. The score is a summary of past results at the current price. It is not a forecast and not a recommendation.
 
 ## Project layout
 
@@ -121,12 +139,15 @@ P/E is described rather than judged: a high P/E is not "bad" and a low one is no
 app/                    pages and API routes
   api/company/[ticker]  JSON endpoint (signed-in users only)
   company/[ticker]      the brief
+  compare               side-by-side comparison of two to four companies
   dashboard, signin     search and sign-in
-components/             scorecard, charts, sliders, search box
+components/             scorecard, buy strength, watchlist, compare form, charts, sliders
 lib/
   company.ts            market-data fetching, the only place the API key is used
   demo-data.ts          sample companies for demo mode
   metrics.ts            ratios, grades, plain-English text, what-if arithmetic
+  strength.ts           the 0-100 buy strength score
+  watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
   ratelimit.ts, validate.ts, format.ts
 auth.ts, middleware.ts  Auth.js setup and route protection

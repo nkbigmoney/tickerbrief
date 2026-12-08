@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect } from "react";
+import type { Tone } from "@/lib/types";
+import { readWatchlist, useWatchlist, writeWatchlist, WATCH_MAX } from "@/lib/watchlist";
+
+type Props = { symbol: string; name: string; price: number; score: number | null; label: string; tone: Tone };
+
+export function WatchButton({ symbol, name, price, score, label, tone }: Props) {
+  const { items, ready, save, remove } = useWatchlist();
+  const saved = items.some((i) => i.symbol === symbol);
+  const full = !saved && items.length >= WATCH_MAX;
+
+  // Opening a saved company's brief refreshes the numbers shown for it on the watchlist.
+  useEffect(() => {
+    if (!ready) return;
+    const list = readWatchlist();
+    const old = list.find((i) => i.symbol === symbol);
+    if (!old || (old.price === price && old.score === score && old.label === label && old.name === name)) return;
+    writeWatchlist(list.map((i) => (i.symbol === symbol ? { ...i, name, price, score, label, tone } : i)));
+  }, [ready, symbol, name, price, score, label, tone]);
+
+  return (
+    <button
+      type="button"
+      className={`btn sm ${saved ? "" : "ghost"}`}
+      aria-pressed={saved}
+      disabled={!ready || full}
+      title={full ? `The watchlist holds up to ${WATCH_MAX} companies.` : undefined}
+      onClick={() => (saved ? remove(symbol) : save({ symbol, name, price, score, label, tone, at: Date.now() }))}
+    >
+      <svg className="star" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" />
+      </svg>
+      {saved ? "On your watchlist" : full ? "Watchlist is full" : "Add to watchlist"}
+    </button>
+  );
+}

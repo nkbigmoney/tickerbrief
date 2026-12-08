@@ -45,7 +45,7 @@ if (guestEnabled) {
   );
 }
 
-const PROTECTED = /^\/(dashboard|company|api\/company)(\/|$)/;
+const PROTECTED = /^\/(dashboard|company|compare|api\/company)(\/|$)/;
 
 export const config: NextAuthConfig = {
   providers,

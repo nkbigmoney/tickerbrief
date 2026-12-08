@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { CompanyError, getCompany } from "./company";
 import { buildScorecard, buildSummary, computeMetrics } from "./metrics";
+import { buildStrength } from "./strength";
 import { ipLookupLimiter, lookupLimiter } from "./ratelimit";
 import { parseTicker } from "./validate";
 
@@ -18,7 +19,7 @@ export type Lookup =
 function shape(company: Awaited<ReturnType<typeof getCompany>>) {
   const metrics = computeMetrics(company);
   const scorecard = buildScorecard(company, metrics);
-  return { company, metrics, scorecard, summary: buildSummary(company, scorecard) };
+  return { company, metrics, scorecard, summary: buildSummary(company, scorecard), strength: buildStrength(company, metrics) };
 }
 
 /** Auth check, input validation and rate limiting in front of every company lookup. */

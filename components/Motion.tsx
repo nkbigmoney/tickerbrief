@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief";
+const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief, .strength, .cmp";
 const COUNTERS = ".card .val";
 
 function countUp(el: HTMLElement) {

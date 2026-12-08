@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { TickerSearch } from "@/components/TickerSearch";
+import { Watchlist } from "@/components/Watchlist";
 import { hasLiveKey } from "@/lib/company";
 import { DEMO } from "@/lib/demo-data";
 
@@ -30,6 +31,7 @@ export default async function Dashboard() {
             </Link>
           ))}
         </div>
+        <Watchlist />
         <p className="status">
           {live ? (
             <>Live data is on. Statements come from Financial Modeling Prep and are cached for six hours.</>

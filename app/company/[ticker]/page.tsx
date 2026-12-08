@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BuyStrength } from "@/components/BuyStrength";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
 import { ScoreCards } from "@/components/ScoreCard";
+import { WatchButton } from "@/components/WatchButton";
 import { WhatIf } from "@/components/WhatIf";
 import { fmtMoney } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
@@ -32,7 +34,7 @@ export default async function CompanyPage({ params }: Params) {
     );
   }
 
-  const { company: c, metrics: m, scorecard, summary } = result.data;
+  const { company: c, metrics: m, scorecard, summary, strength } = result.data;
   const last = c.years[c.years.length - 1];
   const short = shortName(c.name);
 
@@ -49,6 +51,10 @@ export default async function CompanyPage({ params }: Params) {
           <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
           <span>Latest report <b>{last.year}</b></span>
         </div>
+        <div className="co-actions">
+          <WatchButton symbol={c.symbol} name={c.name} price={c.price} score={strength.score} label={strength.label} tone={strength.tone} />
+          <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
+        </div>
         {c.note ? <p className="notice">{c.note}</p> : null}
         {c.source === "live" ? (
           <p className="source">
@@ -62,6 +68,14 @@ export default async function CompanyPage({ params }: Params) {
       <section className="brief">
         <span className="kicker">The brief</span>
         <p>{summary}</p>
+      </section>
+
+      <section className="sec">
+        <div className="sec-head">
+          <h2>Buy strength right now</h2>
+          <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
+        </div>
+        <BuyStrength strength={strength} price={c.price} year={last.year} />
       </section>
 
       <section className="sec">
