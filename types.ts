@@ -1,0 +1,53 @@
+export type YearRow = {
+  year: string; // e.g. "FY2024"
+  revenue: number;
+  grossProfit: number;
+  operatingIncome: number;
+  netIncome: number;
+  eps: number;
+  totalAssets: number;
+  totalLiabilities: number;
+  equity: number;
+  totalDebt: number;
+  cash: number;
+  currentAssets: number;
+  currentLiabilities: number;
+};
+
+export type CompanyData = {
+  symbol: string;
+  name: string;
+  sector: string;
+  industry: string;
+  price: number;
+  marketCap: number;
+  currency: string;
+  source: "live" | "demo";
+  note?: string;
+  /** Oldest first. */
+  years: YearRow[];
+};
+
+/**
+ * good / neutral / caution are judgements about financial health.
+ * info is a plain description with no judgement (used for valuation).
+ * na means the number could not be calculated.
+ */
+export type Tone = "good" | "neutral" | "caution" | "info" | "na";
+
+export type ScoreItem = {
+  id: string;
+  label: string;
+  /** Lower-case name used inside sentences. */
+  short: string;
+  value: number | null;
+  display: string;
+  grade: string;
+  tone: Tone;
+  /** What the measure is, in general. */
+  meaning: string;
+  /** What it says about this company. */
+  here: string;
+  /** A question a careful reader would ask next. Never a recommendation. */
+  ask: string;
+};

@@ -1,0 +1,139 @@
+import "server-only";
+import type { CompanyData, YearRow } from "./types";
+import { DEMO, DEMO_TICKERS } from "./demo-data";
+
+const BASE = "https://financialmodelingprep.com/stable";
+const PLACEHOLDERS = new Set(["", "your_fmp_api_key_here", "demo", "changeme", "replace_me"]);
+
+export class CompanyError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+    this.name = "CompanyError";
+  }
+}
+
+const MSG = {
+  limit: "The free data plan's daily limit has been reached. Try again tomorrow, or open one of the demo companies.",
+  plan: "This company is not covered by the free data plan.",
+  key: "The market-data service rejected this site's API key. The site owner needs to check FMP_API_KEY.",
+  down: "The market-data service is having trouble. Try again in a minute.",
+};
+
+export function hasLiveKey(): boolean {
+  return !PLACEHOLDERS.has((process.env.FMP_API_KEY ?? "").trim().toLowerCase());
+}
+
+type Rec = Record<string, unknown>;
+
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : 0;
+};
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
+
+async function fmp(path: string, params: Record<string, string>): Promise<Rec[]> {
+  const url = new URL(`${BASE}/${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  // The key is attached here, on the server, and nowhere else. It is never sent to the browser or logged.
+  url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+
+  const res = await fetch(url, {
+    next: { revalidate: 60 * 60 * 6 }, // annual statements rarely change; cache 6h to protect the free quota
+    signal: AbortSignal.timeout(8000),
+    headers: { accept: "application/json" },
+  });
+  if (res.status === 429) throw new CompanyError(MSG.limit, 503);
+  if (res.status === 402) throw new CompanyError(MSG.plan, 404);
+  if (res.status === 401 || res.status === 403) throw new CompanyError(MSG.key, 502);
+  if (!res.ok) throw new CompanyError(MSG.down, 502);
+
+  const json: unknown = await res.json();
+  if (Array.isArray(json)) return json.filter(isRec);
+  // Some failures arrive as HTTP 200 with an { "Error Message": "..." } body.
+  const detail = isRec(json) ? String(json["Error Message"] ?? json["error"] ?? "") : "";
+  if (/limit/i.test(detail)) throw new CompanyError(MSG.limit, 503);
+  if (/premium|subscription|special endpoint|upgrade/i.test(detail)) throw new CompanyError(MSG.plan, 404);
+  if (/api ?key/i.test(detail)) throw new CompanyError(MSG.key, 502);
+  throw new CompanyError(MSG.down, 502);
+}
+
+const yearOf = (r: Rec): string => {
+  const y = String(r.fiscalYear ?? r.calendarYear ?? "").trim() || String(r.date ?? "").slice(0, 4);
+  return /^\d{4}$/.test(y) ? y : "";
+};
+
+/** Turn raw provider rows into our own shape. Exported so it can be unit-tested without the network. */
+export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: Rec[]): CompanyData {
+  const p = profile[0];
+  const annual = income.filter((r) => yearOf(r) && num(r.revenue) !== 0);
+  if (!p || !annual.length) throw new CompanyError(`No annual financial statements were found for ${symbol}.`, 404);
+
+  const balByYear = new Map(balance.map((b) => [yearOf(b), b]));
+  const years: YearRow[] = annual
+    .map((i) => {
+      const b: Rec = balByYear.get(yearOf(i)) ?? {};
+      const assets = num(b.totalAssets);
+      const liabilities = num(b.totalLiabilities);
+      const equity = num(b.totalStockholdersEquity ?? b.totalEquity);
+      return {
+        year: `FY${yearOf(i)}`,
+        revenue: num(i.revenue),
+        grossProfit: num(i.grossProfit),
+        operatingIncome: num(i.operatingIncome),
+        netIncome: num(i.netIncome),
+        eps: num(i.epsDiluted ?? i.epsdiluted ?? i.eps),
+        totalAssets: assets,
+        totalLiabilities: liabilities,
+        equity: equity !== 0 ? equity : assets - liabilities,
+        totalDebt: num(b.totalDebt),
+        cash: num(b.cashAndCashEquivalents),
+        currentAssets: num(b.totalCurrentAssets),
+        currentLiabilities: num(b.totalCurrentLiabilities),
+      };
+    })
+    .sort((a, b) => a.year.localeCompare(b.year))
+    .slice(-5);
+
+  const currency = str(annual[0].reportedCurrency, 5) || str(p.currency, 5) || "USD";
+  return {
+    symbol,
+    name: str(p.companyName, 120) || symbol,
+    sector: str(p.sector, 60),
+    industry: str(p.industry, 80),
+    price: num(p.price),
+    marketCap: num(p.marketCap ?? p.mktCap),
+    currency: /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "USD",
+    source: "live",
+    years,
+  };
+}
+
+async function fetchLive(symbol: string): Promise<CompanyData> {
+  const [profile, income, balance] = await Promise.all([
+    fmp("profile", { symbol }),
+    fmp("income-statement", { symbol, limit: "5" }),
+    fmp("balance-sheet-statement", { symbol, limit: "5" }),
+  ]);
+  return mapLive(symbol, profile, income, balance);
+}
+
+/** Symbol must already be validated with parseTicker(). */
+export async function getCompany(symbol: string): Promise<CompanyData> {
+  const demo = DEMO[symbol];
+  if (!hasLiveKey()) {
+    if (demo) return demo;
+    throw new CompanyError(
+      `TickerBrief is running in demo mode, which covers ${DEMO_TICKERS.join(", ")}. The site owner can add a market-data key to look up ${symbol}.`,
+      404,
+    );
+  }
+  try {
+    return await fetchLive(symbol);
+  } catch (err) {
+    // The four demo companies always render, even if the provider is down or over quota.
+    if (demo) return { ...demo, note: `Live data was unavailable just now, so this page shows demo data instead. ${demo.note ?? ""}`.trim() };
+    if (err instanceof CompanyError) throw err;
+    throw new CompanyError(MSG.down, 502);
+  }
+}

@@ -1,0 +1,54 @@
+import "server-only";
+import { headers } from "next/headers";
+import { auth } from "@/auth";
+import { CompanyError, getCompany } from "./company";
+import { buildScorecard, buildSummary, computeMetrics } from "./metrics";
+import { ipLookupLimiter, lookupLimiter } from "./ratelimit";
+import { parseTicker } from "./validate";
+
+export async function clientIp(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
+}
+
+export type Lookup =
+  | { ok: true; data: ReturnType<typeof shape> }
+  | { ok: false; status: number; message: string; retryAfterSec?: number };
+
+function shape(company: Awaited<ReturnType<typeof getCompany>>) {
+  const metrics = computeMetrics(company);
+  const scorecard = buildScorecard(company, metrics);
+  return { company, metrics, scorecard, summary: buildSummary(company, scorecard) };
+}
+
+/** Auth check, input validation and rate limiting in front of every company lookup. */
+export async function guardedLookup(rawTicker: string): Promise<Lookup> {
+  const session = await auth();
+  if (!session?.user) return { ok: false, status: 401, message: "Sign in required." };
+
+  let decoded = rawTicker;
+  try {
+    decoded = decodeURIComponent(rawTicker);
+  } catch {
+    /* fall through to validation */
+  }
+  const symbol = parseTicker(decoded);
+  if (!symbol) return { ok: false, status: 400, message: "That does not look like a ticker symbol. Try something like AAPL or BRK.B." };
+
+  const byUser = lookupLimiter(`u:${session.user.email ?? session.user.id ?? "anon"}`);
+  const byIp = ipLookupLimiter(`ip:${await clientIp()}`);
+  if (!byUser.ok || !byIp.ok) {
+    const retryAfterSec = Math.max(byUser.ok ? 0 : byUser.retryAfterSec, byIp.ok ? 0 : byIp.retryAfterSec);
+    return { ok: false, status: 429, message: `Too many lookups. Try again in ${retryAfterSec} seconds.`, retryAfterSec };
+  }
+
+  try {
+    const company = await getCompany(symbol);
+    if (!company.years.length) return { ok: false, status: 404, message: `No annual statements found for ${symbol}.` };
+    return { ok: true, data: shape(company) };
+  } catch (err) {
+    if (err instanceof CompanyError) return { ok: false, status: err.status, message: err.message };
+    console.error("lookup failed", err instanceof Error ? err.name : "unknown");
+    return { ok: false, status: 500, message: "Something went wrong on our side." };
+  }
+}
