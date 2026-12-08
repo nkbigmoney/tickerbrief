@@ -54,6 +54,7 @@ export default async function CompanyPage({ params }: Params) {
         <div className="co-actions">
           <WatchButton symbol={c.symbol} name={c.name} price={c.price} score={strength.score} label={strength.label} tone={strength.tone} />
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
+          <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
         </div>
         {c.note ? <p className="notice">{c.note}</p> : null}
         {c.source === "live" ? (

@@ -1,0 +1,176 @@
+import { fmtPct } from "./format";
+import { strengthLabel } from "./strength";
+import type { Tone } from "./types";
+
+/** One holding with everything the check-up needs. */
+export type Position = {
+  symbol: string;
+  name: string;
+  sector: string;
+  shares: number;
+  /** Average price paid per share, if the user entered it. */
+  cost: number | null;
+  price: number;
+  score: number | null;
+  label: string;
+  tone: Tone;
+  /** Names of the lowest-scoring buy strength measures, lower-case. */
+  weak: string[];
+};
+
+export type Row = Position & {
+  value: number;
+  /** Share of the whole portfolio, 0 to 1. */
+  weight: number;
+  /** Change from the price paid, e.g. 0.25 for +25%. Null without a cost. */
+  gain: number | null;
+};
+
+export type Note = { id: string; tone: Tone; title: string; detail: string };
+
+export type Checkup = {
+  rows: Row[];
+  total: number;
+  /** Buy strength averaged across holdings, weighted by how much money is in each. */
+  score: number | null;
+  label: string;
+  tone: Tone;
+  /** Total paid and total gain, only when every holding has a price paid. */
+  paid: number | null;
+  gain: number | null;
+  notes: Note[];
+};
+
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const pct = (n: number) => fmtPct(n, 0);
+
+/**
+ * Looks at a whole portfolio and points out what stands out in the data:
+ * concentration, weak holdings, big moves since purchase.
+ * It describes and asks questions. It never says to buy or sell anything.
+ */
+export function checkPortfolio(positions: Position[]): Checkup {
+  const priced = positions.filter((p) => p.shares > 0 && p.price > 0);
+  const total = priced.reduce((a, p) => a + p.shares * p.price, 0);
+  const rows: Row[] = priced
+    .map((p) => {
+      const value = p.shares * p.price;
+      return { ...p, value, weight: total > 0 ? value / total : 0, gain: p.cost !== null && p.cost > 0 ? p.price / p.cost - 1 : null };
+    })
+    .sort((a, b) => b.value - a.value);
+
+  const scored = rows.filter((r) => r.score !== null);
+  const scoredValue = scored.reduce((a, r) => a + r.value, 0);
+  const score = scoredValue > 0 ? Math.round(scored.reduce((a, r) => a + (r.score as number) * r.value, 0) / scoredValue) : null;
+  const overall = score === null ? { label: "No score", tone: "na" as Tone } : strengthLabel(score);
+
+  const allCosted = rows.length > 0 && rows.every((r) => r.cost !== null && r.cost > 0);
+  const paid = allCosted ? rows.reduce((a, r) => a + r.shares * (r.cost as number), 0) : null;
+  const gain = paid !== null && paid > 0 ? total / paid - 1 : null;
+
+  const notes: Note[] = [];
+  const top = rows[0];
+
+  // 1. How much rides on one company.
+  if (rows.length === 1) {
+    notes.push({
+      id: "single",
+      tone: "caution",
+      title: `Everything is in ${top.symbol}`,
+      detail: "With one holding, the whole portfolio rises and falls with a single company. Whatever happens to it happens to all of your money here.",
+    });
+  } else if (top && top.weight >= 0.25) {
+    const heavy = top.weight >= 0.4;
+    notes.push({
+      id: "concentration",
+      tone: heavy ? "caution" : "neutral",
+      title: `${top.symbol} is ${pct(top.weight)} of your portfolio`,
+      detail: `If ${top.symbol} fell by half, the whole portfolio would drop about ${pct(top.weight / 2)}. ${heavy ? "That is a lot riding on one company." : "That is a sizeable share for one company."} Is that a choice you made, or did it grow into it?`,
+    });
+  }
+
+  // 2. How many companies share the load.
+  if (rows.length >= 2 && rows.length <= 4) {
+    notes.push({
+      id: "few",
+      tone: "neutral",
+      title: `You hold ${rows.length} companies`,
+      detail: "With only a few holdings, each one moves the total a lot. Spreading money across more companies, or a broad index fund, is the usual way people smooth that out.",
+    });
+  }
+
+  // 3. Holdings that tend to move together.
+  if (rows.length >= 2) {
+    const bySector = new Map<string, { weight: number; symbols: string[] }>();
+    for (const r of rows) {
+      if (!r.sector) continue;
+      const s = bySector.get(r.sector) ?? { weight: 0, symbols: [] };
+      s.weight += r.weight;
+      s.symbols.push(r.symbol);
+      bySector.set(r.sector, s);
+    }
+    const [name, s] = [...bySector.entries()].sort((a, b) => b[1].weight - a[1].weight)[0] ?? [];
+    if (name && s && s.symbols.length >= 2 && s.weight >= 0.6) {
+      notes.push({
+        id: "sector",
+        tone: "neutral",
+        title: `${pct(s.weight)} sits in ${name}`,
+        detail: `${list(s.symbols)} are in the same sector. Companies in one sector often rise and fall together, so they spread risk less than their number suggests.`,
+      });
+    }
+  }
+
+  // 4. Holdings whose numbers are weak right now.
+  for (const r of rows) {
+    if (r.score === null || r.score >= 50) continue;
+    const why = r.weak.length ? ` Its lowest-scoring measures are ${list(r.weak)}.` : "";
+    notes.push({
+      id: `weak-${r.symbol}`,
+      tone: "caution",
+      title: `${r.symbol} scores ${r.score} out of 100 (${r.label})`,
+      detail: `It makes up ${pct(r.weight)} of your portfolio.${why} Open its brief and ask whether the reasons you hold it still stand.`,
+    });
+  }
+
+  // 5. Big moves since purchase.
+  for (const r of rows) {
+    if (r.gain === null) continue;
+    if (r.gain >= 0.5 && r.weight >= 0.25 && rows.length > 1) {
+      notes.push({
+        id: `up-${r.symbol}`,
+        tone: "neutral",
+        title: `${r.symbol} is up ${pct(r.gain)} since you bought it`,
+        detail: `That rise has grown it to ${pct(r.weight)} of the portfolio. Some people bring a holding back to its original share after a run like this and others leave it alone. Which fits your plan?`,
+      });
+    } else if (r.gain <= -0.3) {
+      notes.push({
+        id: `down-${r.symbol}`,
+        tone: "neutral",
+        title: `${r.symbol} is down ${pct(-r.gain)} from what you paid`,
+        detail: `The price you paid does not change what the company earns today.${r.score !== null ? ` Its buy strength is ${r.score} (${r.label}).` : ""} Judge it on its current numbers, not on getting back to even.`,
+      });
+    }
+  }
+
+  // 6. What is going well.
+  const best = scored.filter((r) => (r.score as number) >= 70).sort((a, b) => (b.score as number) - (a.score as number))[0];
+  if (best) {
+    notes.push({
+      id: "best",
+      tone: "good",
+      title: `${best.symbol} is your strongest holding at ${best.score} out of 100`,
+      detail: `It makes up ${pct(best.weight)} of your portfolio. Strong past results are not a promise, but its numbers are the healthiest of what you own.`,
+    });
+  }
+
+  if (rows.length > 0 && notes.every((n) => n.tone === "good")) {
+    notes.push({
+      id: "clear",
+      tone: "good",
+      title: "Nothing stands out as a concern",
+      detail: "No single holding dominates and none scores below 50. Check back when prices move or new annual reports come out.",
+    });
+  }
+
+  return { rows, total, score, ...overall, paid, gain, notes };
+}

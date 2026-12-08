@@ -49,7 +49,13 @@ export function buildStrength(c: CompanyData, m: Metrics): Strength {
   const got = parts.reduce((a, p) => a + p.points, 0);
   const max = parts.reduce((a, p) => a + p.max, 0);
   const score = Math.round((got / max) * 100);
-  const [label, tone]: [string, Tone] =
-    score >= 70 ? ["Strong", "good"] : score >= 50 ? ["Moderate", "neutral"] : score >= 30 ? ["Weak", "caution"] : ["Very weak", "caution"];
-  return { score, label, tone, parts };
+  return { score, ...strengthLabel(score), parts };
+}
+
+/** The word and colour that go with a 0-100 score. */
+export function strengthLabel(score: number): { label: string; tone: Tone } {
+  if (score >= 70) return { label: "Strong", tone: "good" };
+  if (score >= 50) return { label: "Moderate", tone: "neutral" };
+  if (score >= 30) return { label: "Weak", tone: "caution" };
+  return { label: "Very weak", tone: "caution" };
 }

@@ -27,6 +27,7 @@ export async function Masthead() {
             <>
               <Link href="/dashboard" className="navlink">Dashboard</Link>
               <Link href="/compare" className="navlink">Compare</Link>
+              <Link href="/portfolio" className="navlink">Portfolio</Link>
               <span className="who">{user.name ?? user.email ?? "Signed in"}</span>
               <form
                 action={async () => {

@@ -15,6 +15,7 @@ Type a stock ticker and TickerBrief turns the company's income statement, balanc
 - **Buy strength.** One score out of 100 that rolls the six scorecard measures together at today's share price, with the points each measure contributed.
 - **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, with the strongest figure in each row marked.
 - **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
+- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Stored in the browser; only tickers are sent to the server.
 - **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
 - **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
 - **Sign-in.** Auth.js with GitHub and Google OAuth, plus an optional guest mode for quick testing.
@@ -139,6 +140,7 @@ P/E is described rather than judged: a high P/E is not "bad" and a low one is no
 app/                    pages and API routes
   api/company/[ticker]  JSON endpoint (signed-in users only)
   company/[ticker]      the brief
+  portfolio             holdings, totals and the portfolio check-up
   compare               side-by-side comparison of two to four companies
   dashboard, signin     search and sign-in
 components/             scorecard, buy strength, watchlist, compare form, charts, sliders
@@ -147,6 +149,8 @@ lib/
   demo-data.ts          sample companies for demo mode
   metrics.ts            ratios, grades, plain-English text, what-if arithmetic
   strength.ts           the 0-100 buy strength score
+  portfolio.ts          portfolio totals and the notes on what stands out
+  holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
   ratelimit.ts, validate.ts, format.ts
