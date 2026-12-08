@@ -4,12 +4,12 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { fmtMoney } from "@/lib/format";
 import type { YearRow } from "@/lib/types";
 
-const INK = "#1c1a16";
-const GREEN = "#1f5c45";
-const GOLD = "#b98a1e";
-const RED = "#9c3a28";
-const GRID = "#d8d1bf";
-const axis = { fontSize: 12, fill: "#7a7466", fontFamily: "IBM Plex Mono, monospace" };
+const INK = "#d0d6e0";
+const GREEN = "#3ecf8e";
+const GOLD = "#f5b84a";
+const RED = "#ff6b5b";
+const GRID = "rgba(255,255,255,0.06)";
+const axis = { fontSize: 12, fill: "#8a8f98", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
 
 type TipProps = { active?: boolean; label?: string | number; payload?: readonly { name?: string | number; value?: unknown; color?: string }[] };
 
@@ -39,7 +39,7 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
     "Final profit": pct(y.netIncome, y.revenue),
   }));
   const sheet = years.map((y) => ({ year: y.year, Owns: b(y.totalAssets), Owes: b(y.totalLiabilities), "Left for owners": b(y.equity) }));
-  const legend = { fontSize: 13, paddingTop: 6 };
+  const legend = { fontSize: 12.5, paddingTop: 8, color: "#8a8f98" };
 
   return (
     <div className="charts">
@@ -49,12 +49,12 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={money} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={3}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: INK }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
             <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(28,26,22,0.05)" }} />
+            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
             <Legend wrapperStyle={legend} iconType="square" itemSorter={null} />
-            <Bar dataKey="Sales" fill={INK} isAnimationActive={false} />
-            <Bar dataKey="Profit" fill={GREEN} isAnimationActive={false} />
+            <Bar dataKey="Sales" fill={INK} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
+            <Bar dataKey="Profit" fill={GREEN} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
           </BarChart>
         </ResponsiveContainer>
       </figure>
@@ -65,13 +65,13 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={margins} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: INK }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
             <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
             <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="%" />} />
             <Legend wrapperStyle={legend} iconType="plainline" itemSorter={null} />
-            <Line dataKey="After product costs" stroke={INK} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-            <Line dataKey="After running costs" stroke={GOLD} strokeWidth={2} dot={{ r: 3 }} strokeDasharray="6 3" isAnimationActive={false} />
-            <Line dataKey="Final profit" stroke={GREEN} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+            <Line dataKey="After product costs" stroke={INK} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} animationDuration={900} animationEasing="ease-out" />
+            <Line dataKey="After running costs" stroke={GOLD} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} strokeDasharray="6 3" animationDuration={900} animationEasing="ease-out" />
+            <Line dataKey="Final profit" stroke={GREEN} strokeWidth={2.5} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} animationDuration={900} animationEasing="ease-out" />
           </LineChart>
         </ResponsiveContainer>
       </figure>
@@ -82,13 +82,13 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={sheet} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={3}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: INK }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
             <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(28,26,22,0.05)" }} />
+            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
             <Legend wrapperStyle={legend} iconType="square" itemSorter={null} />
-            <Bar dataKey="Owns" fill={INK} isAnimationActive={false} />
-            <Bar dataKey="Owes" fill={RED} isAnimationActive={false} />
-            <Bar dataKey="Left for owners" fill={GREEN} isAnimationActive={false} />
+            <Bar dataKey="Owns" fill={INK} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
+            <Bar dataKey="Owes" fill={RED} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
+            <Bar dataKey="Left for owners" fill={GREEN} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
           </BarChart>
         </ResponsiveContainer>
       </figure>

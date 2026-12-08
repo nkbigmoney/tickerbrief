@@ -2,10 +2,10 @@ import { splitHundred } from "@/lib/metrics";
 import type { YearRow } from "@/lib/types";
 
 const PARTS = {
-  cost: { label: "Making the product", hint: "materials, factories, delivery", color: "#5b5548" },
-  opex: { label: "Running the business", hint: "staff, research, marketing", color: "#8a6410" },
-  other: { label: "Taxes, interest, other", hint: "what governments and lenders take", color: "#9c3a28" },
-  profit: { label: "Profit kept", hint: "what is left for shareholders", color: "#1f5c45" },
+  cost: { label: "Making the product", hint: "materials, factories, delivery", color: "#3b3f47" },
+  opex: { label: "Running the business", hint: "staff, research, marketing", color: "#a2742a" },
+  other: { label: "Taxes, interest, other", hint: "what governments and lenders take", color: "#b5473b" },
+  profit: { label: "Profit kept", hint: "what is left for shareholders", color: "#2fa86d" },
 } as const;
 
 export function Hundred({ row }: { row: YearRow }) {

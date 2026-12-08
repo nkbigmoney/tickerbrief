@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const TARGETS = ".sec, .cards > *, .charts > *, .three > div, .whatif, .tablewrap, .co-head, .brief, .notice, .dash > *, .signin";
-const COUNTERS = ".card .val, .clip .num";
+const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief";
+const COUNTERS = ".card .val";
 
 function countUp(el: HTMLElement) {
   const final = el.textContent ?? "";
@@ -48,8 +48,8 @@ export function Motion() {
       el.classList.add("reveal");
       io.observe(el);
     });
-    document.querySelectorAll<HTMLElement>(".clip .num").forEach(countUp);
-    return () => io.disconnect();
+    const t = window.setTimeout(() => document.querySelectorAll<HTMLElement>(".mini-val").forEach(countUp), 700);
+    return () => { io.disconnect(); window.clearTimeout(t); };
   }, [pathname]);
   return null;
 }

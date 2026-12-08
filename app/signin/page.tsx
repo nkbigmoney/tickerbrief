@@ -44,8 +44,8 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="signin">
-      <span className="kicker">Members&apos; entrance</span>
-      <h1>Sign in</h1>
+      <span className="kicker">Welcome</span>
+      <h1>Sign in to TickerBrief</h1>
       <p className="sub">Signing in keeps lookups fair for everyone and lets us limit abuse of the data feed.</p>
       {error ? <div className="alert" role="alert">{ERRORS[error] ?? ERRORS.default}</div> : null}
       {none ? (
@@ -66,7 +66,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <form action={guestAction} className="stack">
           <div>
             <label className="lbl" htmlFor="name">Display name</label>
-            <input className="input" id="name" name="name" required maxLength={40} autoComplete="nickname" placeholder="e.g. Sam from Econ" />
+            <input className="input" id="name" name="name" required maxLength={40} autoComplete="nickname" placeholder="e.g. Sam" />
           </div>
           <button className={`btn wide${oauth ? " ghost" : ""}`} type="submit">Continue as guest</button>
         </form>

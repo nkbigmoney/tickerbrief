@@ -2,61 +2,109 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DEMO } from "@/lib/demo-data";
-import { buildScorecard, computeMetrics } from "@/lib/metrics";
+import { buildScorecard, computeMetrics, splitHundred } from "@/lib/metrics";
+
+const BAR = { cost: "#3b3f47", opex: "#a2742a", other: "#b5473b", profit: "#2fa86d" } as const;
 
 export default async function Home() {
   const session = await auth();
   const sample = DEMO.KO;
-  const cards = buildScorecard(sample, computeMetrics(sample)).filter((c) => ["margin", "pe", "de"].includes(c.id));
+  const cards = buildScorecard(sample, computeMetrics(sample)).filter((c) => ["growth", "margin", "pe", "de"].includes(c.id));
+  const last = sample.years[sample.years.length - 1];
+  const parts = splitHundred(last)?.filter((p) => p.dollars > 0) ?? [];
+  const href = session?.user ? "/dashboard" : "/signin";
+
   return (
     <>
       <section className="hero">
-        <div>
-          <span className="kicker">Financial statements, translated</span>
-          <h1>
-            What the numbers say, <em>in plain English.</em>
-          </h1>
-          <p className="lede">
-            Type a ticker. TickerBrief reads the company&apos;s income statement and balance sheet and hands back a
-            one-page brief: six graded measures, four charts, and sliders that show how assumptions move a share price.
-          </p>
-          <div className="hero-cta">
-            <Link className="btn" href={session?.user ? "/dashboard" : "/signin"}>
-              {session?.user ? "Open the dashboard" : "Sign in to start"}
-            </Link>
-            <a className="btn ghost" href="#how">How it reads</a>
-          </div>
+        <span className="pill"><i /> Financial statements, translated</span>
+        <h1>
+          What the numbers say,
+          <br />
+          <span className="dim">in plain English.</span>
+        </h1>
+        <p className="lede">
+          Type a ticker. TickerBrief reads the income statement and balance sheet and hands back a one-page brief: graded
+          measures, clear charts, and sliders that show what moves a share price.
+        </p>
+        <div className="hero-cta">
+          <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started, it's free"}</Link>
+          <a className="btn lg ghost" href="#how">How it works</a>
         </div>
-        <aside className="clip" aria-label="Sample scorecard">
-          <span className="kicker">Sample · {sample.symbol}</span>
-          <h3>{sample.name}</h3>
-          {cards.map((c) => (
-            <div key={c.id} style={{ borderTop: "1px solid var(--rule)", padding: "12px 0" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 14, color: "var(--soft)" }}>{c.label}</span>
-                <span className={`grade ${c.tone}`}>{c.grade}</span>
-              </div>
-              <div style={{ font: "500 24px var(--mono)", letterSpacing: "-0.03em" }}>{c.display}</div>
-            </div>
-          ))}
-        </aside>
       </section>
 
-      <section className="three" id="how">
-        <div>
-          <span className="num">01</span>
-          <b>Graded, with the reason</b>
-          <p>Each ratio gets a grade and a sentence about this company, such as how many dollars of every $100 in sales end up as profit.</p>
+      <section className="shot" aria-label={`Sample brief for ${sample.name}`}>
+        <div className="glow" aria-hidden="true" />
+        <div className="window">
+          <div className="window-bar">
+            <span className="dots"><i /><i /><i /></span>
+            <span className="addr">tickerbrief / company / {sample.symbol}</span>
+          </div>
+          <div className="window-body">
+            <div className="shot-head">
+              <div>
+                <span className="kicker">Sample brief · {sample.symbol}</span>
+                <h3>{sample.name}</h3>
+              </div>
+              <div className="shot-price">
+                <span className="kicker">Share price</span>
+                <b>${sample.price.toFixed(2)}</b>
+              </div>
+            </div>
+            <div className="mini-cards">
+              {cards.map((c) => (
+                <div key={c.id} className="mini">
+                  <span className="mini-label">{c.label}</span>
+                  <span className="mini-val">{c.display}</span>
+                  <span className={`grade ${c.tone}`}>{c.grade}</span>
+                </div>
+              ))}
+            </div>
+            {parts.length ? (
+              <div className="mini-hundred">
+                <span className="kicker">Where $100 of sales went, {last.year}</span>
+                <div className="hundred">
+                  {parts.map((p) => (
+                    <span key={p.key} style={{ width: `${p.dollars}%`, background: BAR[p.key] }}>{p.dollars >= 8 ? `$${p.dollars}` : ""}</span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
-        <div>
-          <span className="num">02</span>
-          <b>Five years on one page</b>
-          <p>Sales, profit, margins and the balance sheet drawn side by side, labelled in everyday words instead of accounting terms.</p>
+      </section>
+
+      <section className="features" id="how">
+        <div className="sec-intro">
+          <span className="kicker">How it works</span>
+          <h2>Built to explain, not to sell you a trade.</h2>
         </div>
-        <div>
-          <span className="num">03</span>
-          <b>Assumptions you can drag</b>
-          <p>Move growth, margin and P/E sliders and watch the arithmetic change. It teaches what drives a valuation without telling you what to buy.</p>
+        <div className="bento">
+          <div className="feat">
+            <span className="feat-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></svg>
+            </span>
+            <b>Graded, with the reason</b>
+            <p>Each ratio gets a grade and one sentence about this company, such as how many dollars of every $100 in sales end up as profit.</p>
+          </div>
+          <div className="feat">
+            <span className="feat-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 19v-7M11 19V5M17 19v-5M3 19h18" /></svg>
+            </span>
+            <b>Five years on one page</b>
+            <p>Sales, profit, margins and the balance sheet side by side, labelled in everyday words instead of accounting terms.</p>
+          </div>
+          <div className="feat">
+            <span className="feat-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3 7h12M19 7h2M3 17h4M11 17h10" /><circle cx="17" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+            </span>
+            <b>Assumptions you can drag</b>
+            <p>Move growth, margin and P/E sliders and watch the arithmetic change. Learn what drives a valuation without being told what to buy.</p>
+          </div>
+        </div>
+        <div className="cta-band">
+          <h2>Pick a company. Read it in a minute.</h2>
+          <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started"}</Link>
         </div>
       </section>
       <Disclaimer />
