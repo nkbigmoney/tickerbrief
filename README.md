@@ -1,4 +1,4 @@
-# TickerBrief
+# TickerBrief (Beta)
 
 Financial statements and earnings, made simple.
 
