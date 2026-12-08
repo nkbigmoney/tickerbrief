@@ -16,6 +16,9 @@ Type a stock ticker and TickerBrief turns the company's income statement, balanc
 - **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, with the strongest figure in each row marked.
 - **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
 - **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Stored in the browser; only tickers are sent to the server.
+- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name shown for you, and which sections a company page shows. Saved in a browser cookie.
+- **Simple mode.** Swaps the full brief for six everyday questions ("Does it make money?") with short answers and one overall score.
+- **Wikipedia links.** Click the title of any scorecard measure for a pop-up that links to the Wikipedia article on that term.
 - **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
 - **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
 - **Sign-in.** Auth.js with GitHub and Google OAuth, plus an optional guest mode for quick testing.
@@ -73,6 +76,10 @@ The key is read only in `lib/company.ts`, which runs on the server. It is never 
 - **Google**: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect URI `https://YOUR-SITE/api/auth/callback/google`, then fill in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
 
 OAuth sign-in works on the address you registered. Vercel preview deployments have different addresses, so test OAuth on the production URL.
+
+### Exchange rates
+
+Currency conversion uses daily reference rates from [Frankfurter](https://frankfurter.dev) (European Central Bank data). It needs no key and is fetched on the server, cached for 12 hours. If it cannot be reached, approximate built-in rates from `lib/currency.ts` are used. Past years are converted at today's rate, not the rate of the time.
 
 ## Deploy to Vercel
 
@@ -140,6 +147,7 @@ P/E is described rather than judged: a high P/E is not "bad" and a low one is no
 app/                    pages and API routes
   api/company/[ticker]  JSON endpoint (signed-in users only)
   company/[ticker]      the brief
+  settings              currency, light/dark mode, username, sections, simple mode
   portfolio             holdings, totals and the portfolio check-up
   compare               side-by-side comparison of two to four companies
   dashboard, signin     search and sign-in
@@ -149,6 +157,9 @@ lib/
   demo-data.ts          sample companies for demo mode
   metrics.ts            ratios, grades, plain-English text, what-if arithmetic
   strength.ts           the 0-100 buy strength score
+  prefs.ts              the settings cookie; prefs-server.ts reads it on the server
+  currency.ts, fx.ts    converting figures into the display currency; exchange rates
+  simple.ts, terms.ts   simple-mode wording; Wikipedia links for each measure
   portfolio.ts          portfolio totals and the notes on what stands out
   holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage

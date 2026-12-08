@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtMoney, fmtPct } from "@/lib/format";
+import { fxFactor, type Rates } from "@/lib/currency";
+import { fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
 import { HOLDINGS_MAX, useHoldings } from "@/lib/holdings";
 import { checkPortfolio, type Position } from "@/lib/portfolio";
 import type { Strength } from "@/lib/strength";
@@ -10,13 +11,15 @@ import type { CompanyData } from "@/lib/types";
 
 const PATTERN = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
-type Brief = { company: Pick<CompanyData, "name" | "sector" | "price">; strength: Strength };
+type Brief = { company: Pick<CompanyData, "name" | "sector" | "price" | "currency">; strength: Strength };
 type Entry = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; brief: Brief };
 
 const signed = (n: number) => `${n >= 0 ? "+" : "-"}${fmtPct(Math.abs(n), 1)}`;
 const shareCount = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
-export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
+type Props = { initialTicker?: string; /** Display currency and the rates used to convert prices paid into it. */ currency: string; rates: Rates };
+
+export function Portfolio({ initialTicker = "", currency, rates }: Props) {
   const { items, ready, save, remove } = useHoldings();
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const asked = useRef(new Set<string>());
@@ -59,12 +62,14 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
         .slice(0, 2)
         .map((p) => p.label.toLowerCase());
       positions.push({
-        symbol: h.symbol, name: company.name, sector: company.sector, shares: h.shares, cost: h.cost,
+        symbol: h.symbol, name: company.name, sector: company.sector, shares: h.shares,
+        // A price paid entered under another display currency is converted at today's rate.
+        cost: h.cost === null ? null : ((f) => (f === null ? null : h.cost! * f))(fxFactor(h.cur, company.currency, rates)),
         price: company.price, score: strength.score, label: strength.label, tone: strength.tone, weak,
       });
     }
     return checkPortfolio(positions);
-  }, [items, entries]);
+  }, [items, entries, rates]);
 
   const loading = items.some((h) => (entries[h.symbol]?.state ?? "loading") === "loading");
   const full = items.length >= HOLDINGS_MAX;
@@ -79,7 +84,7 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
     if (c !== null && (!Number.isFinite(c) || c <= 0 || c > 1e12)) return setError("Price paid should be a number above zero, or left empty.");
     if (full && !items.some((i) => i.symbol === t)) return setError(`A portfolio holds up to ${HOLDINGS_MAX} companies.`);
     asked.current.delete(t); // re-check the company if it failed to load before
-    save({ symbol: t, shares: n, cost: c });
+    save({ symbol: t, shares: n, cost: c, cur: currency });
     setTicker("");
     setShares("");
     setCost("");
@@ -100,7 +105,7 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
           <input className="input" value={shares} onChange={(e) => { setShares(e.target.value); setError(""); }} placeholder="10" inputMode="decimal" autoComplete="off" />
         </label>
         <label>
-          <span>Price paid per share (optional)</span>
+          <span>Price paid per share, in {currency} (optional)</span>
           <input className="input" value={cost} onChange={(e) => { setCost(e.target.value); setError(""); }} placeholder="150.00" inputMode="decimal" autoComplete="off" />
         </label>
         <button className="btn" type="submit">Add holding</button>
@@ -117,9 +122,9 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
           <div className="pf-stats">
             <div className="mini">
               <span className="mini-label">Total value</span>
-              <span className="pf-big">{check.total > 0 ? fmtMoney(check.total) : loading ? "…" : "n/a"}</span>
+              <span className="pf-big">{check.total > 0 ? fmtMoney(check.total, currency) : loading ? "…" : "n/a"}</span>
               {check.gain !== null && check.paid !== null ? (
-                <span className={`grade ${check.gain >= 0 ? "good" : "caution"}`}>{signed(check.gain)} on {fmtMoney(check.paid)} paid</span>
+                <span className={`grade ${check.gain >= 0 ? "good" : "caution"}`}>{signed(check.gain)} on {fmtMoney(check.paid, currency)} paid</span>
               ) : (
                 <span className="pf-sub">at current share prices</span>
               )}
@@ -165,8 +170,8 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
                       <td>{shareCount(h.shares)}</td>
                       {row ? (
                         <>
-                          <td>${row.price.toFixed(2)}</td>
-                          <td><b>{fmtMoney(row.value)}</b></td>
+                          <td>{fmtPrice(row.price, currency)}</td>
+                          <td><b>{fmtMoney(row.value, currency)}</b></td>
                           <td>
                             {fmtPct(row.weight, 0)}
                             <div className="meter sm pf-weight" aria-hidden="true"><i style={{ width: `${row.weight * 100}%` }} /></div>
@@ -206,8 +211,8 @@ export function Portfolio({ initialTicker = "" }: { initialTicker?: string }) {
             </ul>
           )}
           <p className="watch-foot">
-            Your holdings are saved in this browser only and are never sent to TickerBrief. Totals treat every price as US
-            dollars.
+            Your holdings are saved in this browser only and are never sent to TickerBrief. Amounts are shown in {currency},
+            converted at today&apos;s exchange rate.
           </p>
         </>
       )}

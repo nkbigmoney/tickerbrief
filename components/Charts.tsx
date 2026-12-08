@@ -1,19 +1,22 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fmtMoney } from "@/lib/format";
+import { currencySymbol, fmtMoney } from "@/lib/format";
 import type { YearRow } from "@/lib/types";
 
-const INK = "#d0d6e0";
-const GREEN = "#3ecf8e";
-const GOLD = "#f5b84a";
-const RED = "#ff6b5b";
-const GRID = "rgba(255,255,255,0.06)";
-const axis = { fontSize: 12, fill: "#8a8f98", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
+// CSS variables, so the charts follow light and dark mode.
+const INK = "var(--chart-ink)";
+const GREEN = "var(--green)";
+const GOLD = "var(--amber)";
+const RED = "var(--red)";
+const GRID = "var(--line)";
+const AXIS = "var(--line-2)";
+const CURSOR = "var(--chart-cursor)";
+const axis = { fontSize: 12, fill: "var(--muted)", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
 
 type TipProps = { active?: boolean; label?: string | number; payload?: readonly { name?: string | number; value?: unknown; color?: string }[] };
 
-function Tip({ active, label, payload, unit }: TipProps & { unit: "B" | "%" }) {
+function Tip({ active, label, payload, unit, sym = "$" }: TipProps & { unit: "B" | "%"; sym?: string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="tip">
@@ -21,7 +24,7 @@ function Tip({ active, label, payload, unit }: TipProps & { unit: "B" | "%" }) {
       {payload.map((p) => (
         <div key={String(p.name)}>
           <span>{p.name}</span>
-          <b>{unit === "B" ? `$${Number(p.value).toFixed(1)}B` : `${Number(p.value).toFixed(1)}%`}</b>
+          <b>{unit === "B" ? `${sym}${Number(p.value).toFixed(1)}B` : `${Number(p.value).toFixed(1)}%`}</b>
         </div>
       ))}
     </div>
@@ -29,6 +32,7 @@ function Tip({ active, label, payload, unit }: TipProps & { unit: "B" | "%" }) {
 }
 
 export function Charts({ years, currency }: { years: YearRow[]; currency: string }) {
+  const sym = currencySymbol(currency);
   const b = (n: number) => +(n / 1e9).toFixed(2);
   const pct = (a: number, d: number) => (d > 0 ? +((a / d) * 100).toFixed(1) : null);
   const money = years.map((y) => ({ year: y.year, Sales: b(y.revenue), Profit: b(y.netIncome) }));
@@ -39,7 +43,7 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
     "Final profit": pct(y.netIncome, y.revenue),
   }));
   const sheet = years.map((y) => ({ year: y.year, Owns: b(y.totalAssets), Owes: b(y.totalLiabilities), "Left for owners": b(y.equity) }));
-  const legend = { fontSize: 12.5, paddingTop: 8, color: "#8a8f98" };
+  const legend = { fontSize: 12.5, paddingTop: 8, color: "var(--muted)" };
 
   return (
     <div className="charts">
@@ -49,9 +53,9 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={money} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={3}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
-            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: AXIS }} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${sym}${v}`} />
+            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" sym={sym} />} cursor={{ fill: CURSOR }} />
             <Legend wrapperStyle={legend} iconType="square" itemSorter={null} />
             <Bar dataKey="Sales" fill={INK} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
             <Bar dataKey="Profit" fill={GREEN} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
@@ -65,7 +69,7 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={margins} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: AXIS }} />
             <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
             <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="%" />} />
             <Legend wrapperStyle={legend} iconType="plainline" itemSorter={null} />
@@ -82,9 +86,9 @@ export function Charts({ years, currency }: { years: YearRow[]; currency: string
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={sheet} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={3}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "rgba(255,255,255,0.12)" }} />
-            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" />} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+            <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: AXIS }} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${sym}${v}`} />
+            <Tooltip content={(p) => <Tip {...(p as TipProps)} unit="B" sym={sym} />} cursor={{ fill: CURSOR }} />
             <Legend wrapperStyle={legend} iconType="square" itemSorter={null} />
             <Bar dataKey="Owns" fill={INK} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />
             <Bar dataKey="Owes" fill={RED} radius={[4, 4, 0, 0]} animationDuration={900} animationEasing="ease-out" />

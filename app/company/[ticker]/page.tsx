@@ -5,12 +5,15 @@ import { BuyStrength } from "@/components/BuyStrength";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
+import { ModeSwitch } from "@/components/ModeSwitch";
 import { ScoreCards } from "@/components/ScoreCard";
+import { SimpleBrief } from "@/components/SimpleBrief";
 import { WatchButton } from "@/components/WatchButton";
 import { WhatIf } from "@/components/WhatIf";
-import { fmtMoney } from "@/lib/format";
+import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
+import { getPrefs } from "@/lib/prefs-server";
 import { parseTicker } from "@/lib/validate";
 
 type Params = { params: Promise<{ ticker: string }> };
@@ -34,9 +37,13 @@ export default async function CompanyPage({ params }: Params) {
     );
   }
 
+  const prefs = await getPrefs();
   const { company: c, metrics: m, scorecard, summary, strength } = result.data;
   const last = c.years[c.years.length - 1];
   const short = shortName(c.name);
+  const sym = currencySymbol(c.currency);
+  const show = (id: (typeof prefs.hide)[number]) => !prefs.hide.includes(id);
+  const nothingShown = !prefs.simple && prefs.hide.length >= 6;
 
   return (
     <>
@@ -46,77 +53,111 @@ export default async function CompanyPage({ params }: Params) {
         </span>
         <h1>{c.name}</h1>
         <div className="facts">
-          {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(" · ")}</span> : null}
-          <span>Share price <b>${c.price.toFixed(2)}</b></span>
-          <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
-          <span>Latest report <b>{last.year}</b></span>
+          {c.sector && !prefs.simple ? <span>{[c.sector, c.industry].filter(Boolean).join(" · ")}</span> : null}
+          <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
+          {prefs.simple ? null : (
+            <>
+              <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
+              <span>Latest report <b>{last.year}</b></span>
+            </>
+          )}
         </div>
         <div className="co-actions">
-          <WatchButton symbol={c.symbol} name={c.name} price={c.price} score={strength.score} label={strength.label} tone={strength.tone} />
+          <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={c.currency} score={strength.score} label={strength.label} tone={strength.tone} />
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
           <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
+          <ModeSwitch simple={prefs.simple} />
         </div>
         {c.note ? <p className="notice">{c.note}</p> : null}
-        {c.source === "live" ? (
+        {c.source === "live" || c.convertedFrom ? (
           <p className="source">
-            Data provided by{" "}
-            <a href="https://financialmodelingprep.com/" target="_blank" rel="noopener noreferrer">Financial Modeling Prep</a>. Figures
-            come from the latest annual report and may lag the news.
+            {c.source === "live" ? (
+              <>
+                Data provided by{" "}
+                <a href="https://financialmodelingprep.com/" target="_blank" rel="noopener noreferrer">Financial Modeling Prep</a>.
+                Figures come from the latest annual report and may lag the news.{" "}
+              </>
+            ) : null}
+            {c.convertedFrom ? `Shown in ${c.currency}, converted from ${c.convertedFrom} at today's exchange rate.` : null}
           </p>
         ) : null}
       </header>
 
-      <section className="brief">
-        <span className="kicker">The brief</span>
-        <p>{summary}</p>
-      </section>
+      {prefs.simple ? (
+        <SimpleBrief name={short} items={scorecard} strength={strength} />
+      ) : (
+        <>
+          {show("brief") ? (
+            <section className="brief">
+              <span className="kicker">The brief</span>
+              <p>{summary}</p>
+            </section>
+          ) : null}
 
-      <section className="sec">
-        <div className="sec-head">
-          <h2>Buy strength right now</h2>
-          <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
-        </div>
-        <BuyStrength strength={strength} price={c.price} year={last.year} />
-      </section>
+          {show("strength") ? (
+            <section className="sec">
+              <div className="sec-head">
+                <h2>Buy strength right now</h2>
+                <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
+              </div>
+              <BuyStrength strength={strength} price={c.price} year={last.year} currency={c.currency} />
+            </section>
+          ) : null}
 
-      <section className="sec">
-        <div className="sec-head">
-          <h2>Scorecard</h2>
-          <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into.</p>
-        </div>
-        <ScoreCards items={scorecard} />
-      </section>
+          {show("scorecard") ? (
+            <section className="sec">
+              <div className="sec-head">
+                <h2>Scorecard</h2>
+                <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
+              </div>
+              <ScoreCards items={scorecard} />
+            </section>
+          ) : null}
 
-      <section className="sec">
-        <div className="sec-head">
-          <h2>Where $100 of sales went</h2>
-          <p>{last.year}, scaled so the whole year&apos;s sales equal $100.</p>
-        </div>
-        <Hundred row={last} />
-      </section>
+          {show("hundred") ? (
+            <section className="sec">
+              <div className="sec-head">
+                <h2>Where {sym}100 of sales went</h2>
+                <p>{last.year}, scaled so the whole year&apos;s sales equal {sym}100.</p>
+              </div>
+              <Hundred row={last} currency={c.currency} />
+            </section>
+          ) : null}
 
-      <section className="sec">
-        <div className="sec-head">
-          <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
-          <p>Hover or tap a bar for exact figures.</p>
-        </div>
-        <Charts years={c.years} currency={c.currency} />
-      </section>
+          {show("charts") ? (
+            <section className="sec">
+              <div className="sec-head">
+                <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
+                <p>Hover or tap a bar for exact figures.</p>
+              </div>
+              <Charts years={c.years} currency={c.currency} />
+            </section>
+          ) : null}
 
-      <section className="sec">
-        <div className="sec-head">
-          <h2>What if?</h2>
-          <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>
-        </div>
-        <WhatIf
-          name={short}
-          revenue={last.revenue}
-          price={c.price}
-          shares={m.shares}
-          currency={c.currency}
-          base={{ growth: m.revenueGrowth ?? m.revenueCagr ?? 0.05, margin: m.netMargin ?? 0.1, multiple: m.pe ?? 20 }}
-        />
-      </section>
+          {show("whatif") ? (
+            <section className="sec">
+              <div className="sec-head">
+                <h2>What if?</h2>
+                <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>
+              </div>
+              <WhatIf
+                name={short}
+                revenue={last.revenue}
+                price={c.price}
+                shares={m.shares}
+                currency={c.currency}
+                base={{ growth: m.revenueGrowth ?? m.revenueCagr ?? 0.05, margin: m.netMargin ?? 0.1, multiple: m.pe ?? 20 }}
+              />
+            </section>
+          ) : null}
+
+          {nothingShown ? (
+            <p className="status" style={{ marginTop: 0 }}>
+              Every section is switched off. Turn some back on in <Link href="/settings">Settings</Link>.
+            </p>
+          ) : null}
+        </>
+      )}
       <Disclaimer />
     </>
   );

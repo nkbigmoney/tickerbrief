@@ -21,7 +21,12 @@ export type CompanyData = {
   industry: string;
   price: number;
   marketCap: number;
+  /** Currency the statements are in. */
   currency: string;
+  /** Currency the share price is quoted in, when it differs from the statements. */
+  priceCurrency?: string;
+  /** Set when the figures were converted into the display currency: the currency they came from. */
+  convertedFrom?: string;
   source: "live" | "demo";
   note?: string;
   /** Oldest first. */

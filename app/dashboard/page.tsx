@@ -7,6 +7,7 @@ import { TickerSearch } from "@/components/TickerSearch";
 import { Watchlist } from "@/components/Watchlist";
 import { hasLiveKey } from "@/lib/company";
 import { DEMO } from "@/lib/demo-data";
+import { getPrefs } from "@/lib/prefs-server";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -14,7 +15,7 @@ export default async function Dashboard() {
   const session = await auth();
   if (!session?.user) redirect("/signin");
   const live = hasLiveKey();
-  const first = (session.user.name ?? "").split(" ")[0];
+  const first = ((await getPrefs()).name || (session.user.name ?? "")).split(" ")[0];
 
   return (
     <>

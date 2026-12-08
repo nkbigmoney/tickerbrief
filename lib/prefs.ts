@@ -1,0 +1,93 @@
+import { guestNameSchema } from "./validate";
+
+/** Display preferences. Kept in a cookie so the server can render pages the right way first time. */
+export const PREFS_COOKIE = "tb_prefs";
+
+export const CURRENCIES = [
+  { code: "USD", name: "US dollar" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "British pound" },
+  { code: "CAD", name: "Canadian dollar" },
+  { code: "AUD", name: "Australian dollar" },
+  { code: "JPY", name: "Japanese yen" },
+  { code: "INR", name: "Indian rupee" },
+  { code: "CHF", name: "Swiss franc" },
+  { code: "CNY", name: "Chinese yuan" },
+  { code: "HKD", name: "Hong Kong dollar" },
+  { code: "SGD", name: "Singapore dollar" },
+  { code: "MXN", name: "Mexican peso" },
+  { code: "BRL", name: "Brazilian real" },
+  { code: "KRW", name: "South Korean won" },
+] as const;
+
+export const SECTIONS = [
+  { id: "brief", label: "The brief", hint: "the short written summary" },
+  { id: "strength", label: "Buy strength", hint: "the score out of 100" },
+  { id: "scorecard", label: "Scorecard", hint: "the six graded measures" },
+  { id: "hundred", label: "Where the sales money went", hint: "the coloured bar" },
+  { id: "charts", label: "Charts", hint: "five years of sales, margins and balance sheet" },
+  { id: "whatif", label: "What if?", hint: "the sliders" },
+] as const;
+
+export type Theme = "dark" | "light";
+export type SectionId = (typeof SECTIONS)[number]["id"];
+
+export type Prefs = {
+  theme: Theme;
+  /** Three-letter code every money figure is shown in. */
+  currency: string;
+  /** Display name. Empty means "use the name from sign-in". */
+  name: string;
+  /** Super simple mode: plain questions and answers instead of the full brief. */
+  simple: boolean;
+  /** Company-page sections the user has switched off. */
+  hide: SectionId[];
+};
+
+export const DEFAULT_PREFS: Prefs = { theme: "dark", currency: "USD", name: "", simple: false, hide: [] };
+
+/** Reads a cookie value into preferences. Anything missing or invalid falls back to the default. */
+export function parsePrefs(raw: string | null | undefined): Prefs {
+  if (!raw) return DEFAULT_PREFS;
+  let v: unknown = null;
+  for (const text of [raw, safeDecode(raw)]) {
+    try {
+      v = JSON.parse(text);
+      break;
+    } catch {
+      /* try the next form */
+    }
+  }
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return DEFAULT_PREFS;
+  const r = v as Record<string, unknown>;
+  const name = guestNameSchema.safeParse(r.name);
+  const ids: readonly string[] = SECTIONS.map((s) => s.id);
+  return {
+    theme: r.theme === "light" ? "light" : "dark",
+    currency: CURRENCIES.some((c) => c.code === r.currency) ? (r.currency as string) : "USD",
+    name: name.success ? name.data : "",
+    simple: r.simple === true,
+    hide: Array.isArray(r.hide) ? SECTIONS.map((s) => s.id).filter((id) => (r.hide as unknown[]).includes(id) && ids.includes(id)) : [],
+  };
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Browser only. */
+export function readClientPrefs(): Prefs {
+  const hit = document.cookie.split("; ").find((c) => c.startsWith(`${PREFS_COOKIE}=`));
+  return parsePrefs(hit ? hit.slice(PREFS_COOKIE.length + 1) : null);
+}
+
+/** Browser only. Saves for a year and applies the theme straight away. */
+export function writeClientPrefs(p: Prefs): void {
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${PREFS_COOKIE}=${encodeURIComponent(JSON.stringify(p))}; path=/; max-age=31536000; samesite=lax${secure}`;
+  document.documentElement.dataset.theme = p.theme;
+}

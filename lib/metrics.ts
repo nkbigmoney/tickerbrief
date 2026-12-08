@@ -1,5 +1,5 @@
 import type { CompanyData, ScoreItem, Tone, YearRow } from "./types";
-import { fmtMoney, fmtPct, fmtX } from "./format";
+import { currencySymbol, fmtMoney, fmtPct, fmtX } from "./format";
 
 const div = (a: number, b: number): number | null => (b > 0 && Number.isFinite(a) ? a / b : null);
 
@@ -64,6 +64,7 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
   const last = c.years[c.years.length - 1];
   const who = shortName(c.name);
   const cur = c.currency;
+  const S = currencySymbol(cur);
   const items: ScoreItem[] = [];
 
   const add = (
@@ -101,7 +102,7 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
 
   // 2. Net profit margin
   {
-    const head = { id: "margin", label: "Profit margin", short: "profit margin", meaning: "The share of every sales dollar left as profit after all costs and taxes. Also called net margin." };
+    const head = { id: "margin", label: "Profit margin", short: "profit margin", meaning: "The share of all sales money left as profit after all costs and taxes. Also called net margin." };
     if (m.netMargin === null) add(head, missing("Sales were not reported, so a margin cannot be calculated."));
     else {
       const g = band(
@@ -114,14 +115,14 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
         { grade: "Losing money", tone: "caution", ask: "How long can the company keep paying for its losses?" },
       );
       const per100 = Math.abs(m.netMargin * 100).toFixed(0);
-      const here = m.netMargin >= 0 ? `For every $100 in sales, ${who} kept about $${per100} as profit.` : `For every $100 in sales, ${who} lost about $${per100}.`;
+      const here = m.netMargin >= 0 ? `For every ${S}100 in sales, ${who} kept about ${S}${per100} as profit.` : `For every ${S}100 in sales, ${who} lost about ${S}${per100}.`;
       add(head, { value: m.netMargin, display: fmtPct(m.netMargin), here, ...g });
     }
   }
 
   // 3. Price-to-earnings. Described, not judged: a high P/E is not "bad" and a low one is not "good".
   {
-    const head = { id: "pe", label: "Price-to-earnings (P/E)", short: "price compared with profit (P/E)", meaning: "How many dollars investors pay today for each $1 the company earns in a year. A higher number means the market expects more growth." };
+    const head = { id: "pe", label: "Price-to-earnings (P/E)", short: "price compared with profit (P/E)", meaning: `How much investors pay today for each ${S}1 the company earns in a year. A higher number means the market expects more growth.` };
     if (m.pe === null) add(head, { ...missing(`${who} had no profit per share in ${last.year}, so P/E cannot be calculated.`), ask: "What would have to change for the company to turn a profit?" });
     else {
       const g = band(
@@ -134,7 +135,7 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
         { grade: "Low expectations", tone: "info", ask: "Is the market worried about something, or is this just a slow, steady business?" },
       );
       const n = m.pe.toFixed(0);
-      add(head, { value: m.pe, display: fmtX(m.pe), here: `Buyers pay about $${n} for each $1 of yearly profit. If profit never changed, it would take about ${n} years of it to add up to the share price.`, ...g });
+      add(head, { value: m.pe, display: fmtX(m.pe), here: `Buyers pay about ${S}${n} for each ${S}1 of yearly profit. If profit never changed, it would take about ${n} years of it to add up to the share price.`, ...g });
     }
   }
 
@@ -177,13 +178,13 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
         { grade: "Tight", tone: "caution", ask: "Does steady cash coming in each month make up for the thin cushion?" },
       );
       const tight = m.currentRatio < 1 ? " Large, steady businesses often run this way on purpose, but it leaves less slack." : "";
-      add(head, { value: m.currentRatio, display: fmtX(m.currentRatio, 2), here: `It has $${m.currentRatio.toFixed(2)} in short-term assets for every $1 of bills due this year.${tight}`, ...g });
+      add(head, { value: m.currentRatio, display: fmtX(m.currentRatio, 2), here: `It has ${S}${m.currentRatio.toFixed(2)} in short-term assets for every ${S}1 of bills due this year.${tight}`, ...g });
     }
   }
 
   // 6. Return on equity
   {
-    const head = { id: "roe", label: "Return on equity", short: "return on equity", meaning: "How much profit the company earns on each dollar its shareholders have invested in it." };
+    const head = { id: "roe", label: "Return on equity", short: "return on equity", meaning: "How much profit the company earns on the money its shareholders have invested in it." };
     if (m.roe === null) add(head, missing("Shareholder equity is zero or negative, so this cannot be calculated."));
     else {
       const leveraged = m.debtToEquity !== null && m.debtToEquity > 1.5;
@@ -195,8 +196,8 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
         ],
         { grade: "Weak", tone: "caution", ask: "Would shareholders' money earn more somewhere less risky?" },
       );
-      const amount = `$${Math.abs(m.roe * 100).toFixed(0)}`;
-      const here = m.roe >= 0 ? `Each $100 of shareholder money produced about ${amount} of profit in ${last.year}.` : `Each $100 of shareholder money lost about ${amount} in ${last.year}.`;
+      const amount = `${S}${Math.abs(m.roe * 100).toFixed(0)}`;
+      const here = m.roe >= 0 ? `Each ${S}100 of shareholder money produced about ${amount} of profit in ${last.year}.` : `Each ${S}100 of shareholder money lost about ${amount} in ${last.year}.`;
       add(head, { value: m.roe, display: fmtPct(m.roe), here: `${here}${leveraged && m.roe > 0 ? " Heavy borrowing can inflate this number." : ""}`, ...g });
     }
   }

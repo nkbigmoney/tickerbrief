@@ -2,6 +2,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { CompanyError, getCompany } from "./company";
+import { convertCompany } from "./currency";
+import { getRates } from "./fx";
+import { getPrefs } from "./prefs-server";
 import { buildScorecard, buildSummary, computeMetrics } from "./metrics";
 import { buildStrength } from "./strength";
 import { ipLookupLimiter, lookupLimiter } from "./ratelimit";
@@ -44,7 +47,9 @@ export async function guardedLookup(rawTicker: string): Promise<Lookup> {
   }
 
   try {
-    const company = await getCompany(symbol);
+    const [raw, rates, prefs] = await Promise.all([getCompany(symbol), getRates(), getPrefs()]);
+    // Everything downstream (grades, text, charts) works in the user's display currency.
+    const company = convertCompany(raw, rates, prefs.currency);
     if (!company.years.length) return { ok: false, status: 404, message: `No annual statements found for ${symbol}.` };
     return { ok: true, data: shape(company) };
   } catch (err) {

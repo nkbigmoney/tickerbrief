@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 /** What the user owns: a ticker, how many shares, and optionally the average price paid per share. */
-export type Holding = { symbol: string; shares: number; cost: number | null };
+export type Holding = { symbol: string; shares: number; cost: number | null; /** Currency the price paid was entered in. */ cur: string };
 
 const KEY = "tickerbrief:portfolio";
 const EVENT = "tickerbrief:portfolio";
@@ -24,7 +24,7 @@ export function readHoldings(): Holding[] {
       const r = v as Record<string, unknown>;
       if (typeof r.symbol !== "string" || !SYMBOL.test(r.symbol) || seen.has(r.symbol) || !isAmount(r.shares)) continue;
       seen.add(r.symbol);
-      out.push({ symbol: r.symbol, shares: r.shares, cost: isAmount(r.cost) ? r.cost : null });
+      out.push({ symbol: r.symbol, shares: r.shares, cost: isAmount(r.cost) ? r.cost : null, cur: typeof r.cur === "string" && /^[A-Z]{3}$/.test(r.cur) ? r.cur : "USD" });
     }
     return out.slice(0, HOLDINGS_MAX);
   } catch {

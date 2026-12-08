@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Portfolio } from "@/components/Portfolio";
+import { getRates } from "@/lib/fx";
+import { getPrefs } from "@/lib/prefs-server";
 import { parseTicker } from "@/lib/validate";
 
 export const metadata: Metadata = { title: "Portfolio" };
@@ -14,6 +16,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
   const session = await auth();
   if (!session?.user) redirect("/signin");
 
+  const [prefs, rates] = await Promise.all([getPrefs(), getRates()]);
   const add = (await searchParams).add;
   const initialTicker = parseTicker(Array.isArray(add) ? add[0] : add) ?? "";
 
@@ -29,7 +32,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
           lot.
         </p>
       </header>
-      <Portfolio initialTicker={initialTicker} />
+      <Portfolio initialTicker={initialTicker} currency={prefs.currency} rates={rates} />
       <Disclaimer />
     </>
   );

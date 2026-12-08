@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { projectWhatIf } from "@/lib/metrics";
-import { fmtMoney } from "@/lib/format";
+import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 
 type Props = {
   name: string;
@@ -16,6 +16,7 @@ type Props = {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export function WhatIf({ name, revenue, price, shares, currency, base }: Props) {
+  const sym = currencySymbol(currency);
   // Let the P/E slider reach the company's real multiple, even when it is very high.
   const maxMultiple = Math.max(60, Math.min(250, Math.ceil((base.multiple * 1.3) / 10) * 10));
   const start = useMemo(
@@ -45,8 +46,8 @@ export function WhatIf({ name, revenue, price, shares, currency, base }: Props) 
 
   const sliders = [
     { k: "growth" as const, label: "Sales grow each year by", min: -10, max: 40, step: 1, unit: "%", hint: "How fast the business expands." },
-    { k: "margin" as const, label: "Profit kept per $100 of sales", min: -10, max: 50, step: 0.1, unit: "", pre: "$", hint: "How much of each sale becomes profit." },
-    { k: "multiple" as const, label: "Investors pay per $1 of profit (P/E)", min: 5, max: maxMultiple, step: 1, unit: "", pre: "$", hint: "How optimistic the market stays." },
+    { k: "margin" as const, label: `Profit kept per ${sym}100 of sales`, min: -10, max: 50, step: 0.1, unit: "", pre: sym, hint: "How much of each sale becomes profit." },
+    { k: "multiple" as const, label: `Investors pay per ${sym}1 of profit (P/E)`, min: 5, max: maxMultiple, step: 1, unit: "", pre: sym, hint: "How optimistic the market stays." },
     { k: "years" as const, label: "Looking ahead", min: 1, max: 10, step: 1, unit: s.years === 1 ? " year" : " years", hint: "The further out, the less certain." },
   ];
 
@@ -73,13 +74,13 @@ export function WhatIf({ name, revenue, price, shares, currency, base }: Props) 
       </div>
       <div className="result" aria-live="polite">
         <h3>If all of that happened, {name} shares would work out to about</h3>
-        <div className="big">{r.impliedPrice === null ? fmtMoney(r.impliedValue, currency) : r.impliedValue > 0 ? `$${r.impliedPrice.toFixed(r.impliedPrice >= 100 ? 0 : 2)}` : "no profit"}</div>
+        <div className="big">{r.impliedPrice === null ? fmtMoney(r.impliedValue, currency) : r.impliedValue > 0 ? r.impliedPrice >= 100 ? `${sym}${Math.round(r.impliedPrice).toLocaleString("en-US")}` : fmtPrice(r.impliedPrice, currency) : "no profit"}</div>
         <p className="delta">
           {r.impliedValue <= 0
             ? "With a loss there are no earnings to put a multiple on."
             : delta === null
               ? "Total company value under these assumptions."
-              : `${delta >= 0 ? "+" : ""}${(delta * 100).toFixed(0)}% versus $${price.toFixed(2)} today, in ${s.years} ${s.years === 1 ? "year" : "years"}.`}
+              : `${delta >= 0 ? "+" : ""}${(delta * 100).toFixed(0)}% versus ${fmtPrice(price, currency)} today, in ${s.years} ${s.years === 1 ? "year" : "years"}.`}
         </p>
         <dl>
           <dt>Sales in year {s.years}</dt><dd>{fmtMoney(r.endRevenue, currency)}</dd>

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { CompareForm } from "@/components/CompareForm";
 import { Disclaimer } from "@/components/Disclaimer";
-import { fmtMoney } from "@/lib/format";
+import { fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
 import type { Tone } from "@/lib/types";
@@ -143,7 +143,7 @@ export default async function ComparePage({ searchParams }: Props) {
               })}
               <tr>
                 <th scope="row">Share price</th>
-                {cols.map((c) => renderCell(c.ok ? { value: null, display: `$${c.data.company.price.toFixed(2)}` } : null, false, c.symbol))}
+                {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtPrice(c.data.company.price, c.data.company.currency) } : null, false, c.symbol))}
               </tr>
               <tr>
                 <th scope="row">Company value</th>

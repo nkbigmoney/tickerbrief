@@ -96,6 +96,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
     .slice(-5);
 
   const currency = str(annual[0].reportedCurrency, 5) || str(p.currency, 5) || "USD";
+  const quoted = str(p.currency, 5);
   return {
     symbol,
     name: str(p.companyName, 120) || symbol,
@@ -104,6 +105,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
     price: num(p.price),
     marketCap: num(p.marketCap ?? p.mktCap),
     currency: /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "USD",
+    ...(/^[A-Za-z]{3}$/.test(quoted) ? { priceCurrency: quoted.toUpperCase() } : {}),
     source: "live",
     years,
   };

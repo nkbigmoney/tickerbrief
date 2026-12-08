@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { fmtPrice } from "@/lib/format";
 import { useWatchlist } from "@/lib/watchlist";
 
 export function Watchlist() {
@@ -29,7 +30,7 @@ export function Watchlist() {
                 <Link href={`/company/${encodeURIComponent(i.symbol)}`} className="watch-link">
                   <span className="watch-sym">{i.symbol}</span>
                   <span className="watch-name">{i.name}</span>
-                  <span className="watch-price">{i.price > 0 ? `$${i.price.toFixed(2)}` : ""}</span>
+                  <span className="watch-price">{i.price > 0 ? fmtPrice(i.price, i.currency) : ""}</span>
                   <span className={`grade ${i.tone}`}>{i.score === null ? "No score" : `${i.score} · ${i.label}`}</span>
                 </Link>
                 <button type="button" className="watch-x" onClick={() => remove(i.symbol)} aria-label={`Remove ${i.symbol} from the watchlist`}>

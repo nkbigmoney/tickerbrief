@@ -8,6 +8,8 @@ export type WatchItem = {
   symbol: string;
   name: string;
   price: number;
+  /** Currency the saved price is in. */
+  currency: string;
   score: number | null;
   label: string;
   tone: Tone;
@@ -29,6 +31,7 @@ function clean(v: unknown): WatchItem | null {
     symbol: r.symbol,
     name: typeof r.name === "string" ? r.name.slice(0, 120) : r.symbol,
     price: typeof r.price === "number" && Number.isFinite(r.price) ? r.price : 0,
+    currency: typeof r.currency === "string" && /^[A-Z]{3}$/.test(r.currency) ? r.currency : "USD",
     score: typeof r.score === "number" && Number.isFinite(r.score) ? r.score : null,
     label: typeof r.label === "string" ? r.label.slice(0, 40) : "",
     tone: (typeof r.tone === "string" && TONES.includes(r.tone) ? r.tone : "na") as Tone,
