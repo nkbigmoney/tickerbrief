@@ -37,6 +37,8 @@ p { margin: 0; }
 .mast { border-bottom: 3px double var(--ink); }
 .mast-in { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 12px; }
 .brand { font-family: var(--serif); font-size: 26px; font-weight: 640; letter-spacing: -0.03em; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-mark { width: 28px; height: 28px; flex: none; }
 .brand i { font-style: italic; font-weight: 420; color: var(--green); }
 .mast-right { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--soft); }
 .mast-right form { margin: 0; }
