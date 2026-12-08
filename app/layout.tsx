@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { Masthead } from "@/components/Masthead";
+import { Motion } from "@/components/Motion";
 
 export const metadata: Metadata = {
   title: { default: "TickerBrief", template: "%s · TickerBrief" },
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Masthead />
         <main className="wrap">{children}</main>
+        <Motion />
       </body>
     </html>
   );
