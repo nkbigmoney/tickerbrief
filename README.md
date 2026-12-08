@@ -8,11 +8,6 @@ Type a stock ticker and TickerBrief turns the company's income statement, balanc
 
 ![TickerBrief home page](docs/home.png)
 
-![A TickerBrief scorecard](docs/scorecard.png)
-
-![Five years of charts](docs/charts.png)
-
-![The what-if sliders](docs/what-if.png)
 
 ## What is in the box
 
