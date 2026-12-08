@@ -14,7 +14,7 @@ export async function Masthead() {
             <path d="M7 19.5l4.5-4.5 4 3 5-6.5" fill="none" stroke="#f3efe4" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="24" cy="10" r="2.6" fill="#4f9a7b" />
           </svg>
-          Ticker<i>Brief</i>
+          <span>Ticker<i>Brief</i></span>
         </Link>
         <div className="mast-right">
           {user ? (
