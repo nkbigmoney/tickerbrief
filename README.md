@@ -63,7 +63,7 @@ The key is read only in `lib/company.ts`, which runs on the server. It is never 
 
 ### Sign-in
 
-- **Guest** (`ENABLE_GUEST_LOGIN=true`): visitors type a display name and get an 8-hour session. No password, no stored accounts. Handy for a classroom test; set it to `false` if you want only real accounts.
+- **Guest** (`ENABLE_GUEST_LOGIN=true`): visitors type a display name and get an 8-hour session. No password, no stored accounts. Set it to `false` if you want only real accounts.
 - **GitHub**: go to [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers) → **New OAuth App**. Set the callback URL to `https://YOUR-SITE/api/auth/callback/github` (use `http://localhost:3000/...` for local work). Copy the client ID and a new client secret into `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`.
 - **Google**: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect URI `https://YOUR-SITE/api/auth/callback/google`, then fill in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
 
@@ -142,12 +142,8 @@ npm run build
 
 The data-mapping tests feed the code responses shaped like the provider's and check error handling for plan limits, quota and bad keys. They do not call the real service, so do one live lookup yourself after adding a key.
 
-## Ideas for a usability study
-
-To compare TickerBrief with a standard finance site, give two groups the same short quiz about one company (for example: "Did sales grow last year?", "Does it owe more than it owns?", "Is the market expecting fast growth?"). Record time to answer, number correct, and a 1–5 confidence rating, then swap companies and tools so each person uses both.
-
 ## Disclaimer
 
-TickerBrief is an educational project. It is not financial, investment, tax or legal advice, and nothing in it is a recommendation to buy or sell anything. Data can be delayed, incomplete or wrong. The demo figures are rough and hand-entered, with made-up share prices.
+TickerBrief is for information and learning only. It is not financial, investment, tax or legal advice, and nothing in it is a recommendation to buy or sell anything. Data can be delayed, incomplete or wrong. The demo figures are rough and hand-entered, with made-up share prices.
 
 Live data is provided by Financial Modeling Prep. Check their terms before sharing the site widely: free plans are meant for personal use and may require attribution or a different plan for public display.
