@@ -6,7 +6,11 @@ Financial statements and earnings, made simple.
 
 Type a stock ticker and TickerBrief turns the company's income statement, balance sheet and valuation ratios into a one-page brief: six graded measures in plain English, a "where $100 of sales went" bar, five-year charts, and sliders that show how assumptions move a share price. It explains; it never tells anyone what to buy or sell.
 
+![TickerBrief home page](docs/home.png)
+
 ![A TickerBrief scorecard](docs/scorecard.png)
+
+![Five years of charts](docs/charts.png)
 
 ![The what-if sliders](docs/what-if.png)
 
