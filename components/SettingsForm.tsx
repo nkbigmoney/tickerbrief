@@ -87,19 +87,8 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
 
       <section className="set">
         <div className="set-head">
-          <h2>Simple mode</h2>
-          <p>Swaps each company page for six everyday questions with short answers and one overall score. No charts, no jargon.</p>
-        </div>
-        <label className="switch">
-          <input type="checkbox" checked={prefs.simple} onChange={(e) => apply({ simple: e.target.checked })} />
-          <span>Use super simple mode</span>
-        </label>
-      </section>
-
-      <section className="set">
-        <div className="set-head">
           <h2>What a company page shows</h2>
-          <p>Untick anything you do not want to see on the full brief.{prefs.simple ? " These apply when simple mode is off." : ""}</p>
+          <p>Untick anything you do not want to see.</p>
         </div>
         <div className="set-checks">
           {SECTIONS.map((s) => (

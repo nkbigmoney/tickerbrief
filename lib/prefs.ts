@@ -38,13 +38,11 @@ export type Prefs = {
   currency: string;
   /** Display name. Empty means "use the name from sign-in". */
   name: string;
-  /** Super simple mode: plain questions and answers instead of the full brief. */
-  simple: boolean;
   /** Company-page sections the user has switched off. */
   hide: SectionId[];
 };
 
-export const DEFAULT_PREFS: Prefs = { theme: "dark", currency: "USD", name: "", simple: false, hide: [] };
+export const DEFAULT_PREFS: Prefs = { theme: "dark", currency: "USD", name: "", hide: [] };
 
 /** Reads a cookie value into preferences. Anything missing or invalid falls back to the default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
@@ -66,7 +64,6 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
     theme: r.theme === "light" ? "light" : "dark",
     currency: CURRENCIES.some((c) => c.code === r.currency) ? (r.currency as string) : "USD",
     name: name.success ? name.data : "",
-    simple: r.simple === true,
     hide: Array.isArray(r.hide) ? SECTIONS.map((s) => s.id).filter((id) => (r.hide as unknown[]).includes(id) && ids.includes(id)) : [],
   };
 }

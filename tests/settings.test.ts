@@ -4,7 +4,6 @@ import { DEMO } from "@/lib/demo-data";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { buildScorecard, computeMetrics } from "@/lib/metrics";
 import { DEFAULT_PREFS, parsePrefs } from "@/lib/prefs";
-import { simpleRows, simpleVerdict } from "@/lib/simple";
 import { buildStrength } from "@/lib/strength";
 import { TERMS } from "@/lib/terms";
 
@@ -55,26 +54,23 @@ describe("preferences", () => {
     for (const bad of [undefined, null, "", "not json", "[]", "42", "%7B"]) expect(parsePrefs(bad)).toEqual(DEFAULT_PREFS);
   });
   it("reads plain and URL-encoded JSON and drops anything invalid", () => {
-    const good = { theme: "light", currency: "EUR", name: "Sam", simple: true, hide: ["charts", "whatif"] };
+    const good = { theme: "light", currency: "EUR", name: "Sam", hide: ["charts", "whatif"] };
     expect(parsePrefs(JSON.stringify(good))).toEqual(good);
     expect(parsePrefs(encodeURIComponent(JSON.stringify(good)))).toEqual(good);
     expect(parsePrefs(JSON.stringify({ theme: "pink", currency: "DOGE", name: "<script>", simple: "yes", hide: ["charts", "nope", 3] }))).toEqual({ ...DEFAULT_PREFS, hide: ["charts"] });
   });
 });
 
-describe("simple mode and term links", () => {
-  it("gives every demo measure a plain question, a plain answer and a Wikipedia article", () => {
+describe("term links", () => {
+  it("gives every scorecard measure a Wikipedia article and a teaser", () => {
     for (const c of Object.values(DEMO)) {
-      const items = buildScorecard(c, computeMetrics(c));
-      const rows = simpleRows(items);
-      expect(rows).toHaveLength(6);
-      rows.forEach((r, i) => {
-        expect(r.question).toMatch(/\?$/);
-        expect(r.answer).not.toBe(items[i].grade);
-        expect(TERMS[r.id]?.url).toMatch(/^https:\/\/en\.wikipedia\.org\/wiki\/\S+$/);
-      });
+      for (const i of buildScorecard(c, computeMetrics(c))) {
+        expect(TERMS[i.id]?.url).toMatch(/^https:\/\/en\.wikipedia\.org\/wiki\/\S+$/);
+        expect(TERMS[i.id]?.blurb.length).toBeGreaterThan(40);
+      }
     }
-    expect(simpleVerdict(null)).toMatch(/not enough/);
-    expect(simpleVerdict(80)).not.toBe(simpleVerdict(40));
+  });
+  it("ignores a leftover simple-mode flag in an old settings cookie", () => {
+    expect(parsePrefs(JSON.stringify({ theme: "light", simple: true }))).toEqual({ ...DEFAULT_PREFS, theme: "light" });
   });
 });

@@ -5,9 +5,7 @@ import { BuyStrength } from "@/components/BuyStrength";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
-import { ModeSwitch } from "@/components/ModeSwitch";
 import { ScoreCards } from "@/components/ScoreCard";
-import { SimpleBrief } from "@/components/SimpleBrief";
 import { WatchButton } from "@/components/WatchButton";
 import { WhatIf } from "@/components/WhatIf";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
@@ -43,7 +41,7 @@ export default async function CompanyPage({ params }: Params) {
   const short = shortName(c.name);
   const sym = currencySymbol(c.currency);
   const show = (id: (typeof prefs.hide)[number]) => !prefs.hide.includes(id);
-  const nothingShown = !prefs.simple && prefs.hide.length >= 6;
+  const nothingShown = prefs.hide.length >= 6;
 
   return (
     <>
@@ -53,20 +51,15 @@ export default async function CompanyPage({ params }: Params) {
         </span>
         <h1>{c.name}</h1>
         <div className="facts">
-          {c.sector && !prefs.simple ? <span>{[c.sector, c.industry].filter(Boolean).join(" · ")}</span> : null}
+          {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(" · ")}</span> : null}
           <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
-          {prefs.simple ? null : (
-            <>
-              <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
-              <span>Latest report <b>{last.year}</b></span>
-            </>
-          )}
+          <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
+          <span>Latest report <b>{last.year}</b></span>
         </div>
         <div className="co-actions">
           <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={c.currency} score={strength.score} label={strength.label} tone={strength.tone} />
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
           <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
-          <ModeSwitch simple={prefs.simple} />
         </div>
         {c.note ? <p className="notice">{c.note}</p> : null}
         {c.source === "live" || c.convertedFrom ? (
@@ -83,81 +76,75 @@ export default async function CompanyPage({ params }: Params) {
         ) : null}
       </header>
 
-      {prefs.simple ? (
-        <SimpleBrief name={short} items={scorecard} strength={strength} />
-      ) : (
-        <>
-          {show("brief") ? (
-            <section className="brief">
-              <span className="kicker">The brief</span>
-              <p>{summary}</p>
-            </section>
-          ) : null}
+      {show("brief") ? (
+        <section className="brief">
+          <span className="kicker">The brief</span>
+          <p>{summary}</p>
+        </section>
+      ) : null}
 
-          {show("strength") ? (
-            <section className="sec">
-              <div className="sec-head">
-                <h2>Buy strength right now</h2>
-                <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
-              </div>
-              <BuyStrength strength={strength} price={c.price} year={last.year} currency={c.currency} />
-            </section>
-          ) : null}
+      {show("strength") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Buy strength right now</h2>
+            <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
+          </div>
+          <BuyStrength strength={strength} price={c.price} year={last.year} currency={c.currency} />
+        </section>
+      ) : null}
 
-          {show("scorecard") ? (
-            <section className="sec">
-              <div className="sec-head">
-                <h2>Scorecard</h2>
-                <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
-              </div>
-              <ScoreCards items={scorecard} />
-            </section>
-          ) : null}
+      {show("scorecard") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Scorecard</h2>
+            <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
+          </div>
+          <ScoreCards items={scorecard} />
+        </section>
+      ) : null}
 
-          {show("hundred") ? (
-            <section className="sec">
-              <div className="sec-head">
-                <h2>Where {sym}100 of sales went</h2>
-                <p>{last.year}, scaled so the whole year&apos;s sales equal {sym}100.</p>
-              </div>
-              <Hundred row={last} currency={c.currency} />
-            </section>
-          ) : null}
+      {show("hundred") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Where {sym}100 of sales went</h2>
+            <p>{last.year}, scaled so the whole year&apos;s sales equal {sym}100.</p>
+          </div>
+          <Hundred row={last} currency={c.currency} />
+        </section>
+      ) : null}
 
-          {show("charts") ? (
-            <section className="sec">
-              <div className="sec-head">
-                <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
-                <p>Hover or tap a bar for exact figures.</p>
-              </div>
-              <Charts years={c.years} currency={c.currency} />
-            </section>
-          ) : null}
+      {show("charts") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
+            <p>Hover or tap a bar for exact figures.</p>
+          </div>
+          <Charts years={c.years} currency={c.currency} />
+        </section>
+      ) : null}
 
-          {show("whatif") ? (
-            <section className="sec">
-              <div className="sec-head">
-                <h2>What if?</h2>
-                <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>
-              </div>
-              <WhatIf
-                name={short}
-                revenue={last.revenue}
-                price={c.price}
-                shares={m.shares}
-                currency={c.currency}
-                base={{ growth: m.revenueGrowth ?? m.revenueCagr ?? 0.05, margin: m.netMargin ?? 0.1, multiple: m.pe ?? 20 }}
-              />
-            </section>
-          ) : null}
+      {show("whatif") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>What if?</h2>
+            <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>
+          </div>
+          <WhatIf
+            name={short}
+            revenue={last.revenue}
+            price={c.price}
+            shares={m.shares}
+            currency={c.currency}
+            base={{ growth: m.revenueGrowth ?? m.revenueCagr ?? 0.05, margin: m.netMargin ?? 0.1, multiple: m.pe ?? 20 }}
+          />
+        </section>
+      ) : null}
 
-          {nothingShown ? (
-            <p className="status" style={{ marginTop: 0 }}>
-              Every section is switched off. Turn some back on in <Link href="/settings">Settings</Link>.
-            </p>
-          ) : null}
-        </>
-      )}
+      {nothingShown ? (
+        <p className="status" style={{ marginTop: 0 }}>
+          Every section is switched off. Turn some back on in <Link href="/settings">Settings</Link>.
+        </p>
+      ) : null}
       <Disclaimer />
     </>
   );
