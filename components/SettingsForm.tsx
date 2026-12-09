@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CURRENCIES, SECTIONS, writeClientPrefs, type Prefs, type SectionId } from "@/lib/prefs";
+import { CURRENCIES, SECTION_GROUPS, SECTIONS, writeClientPrefs, type Prefs, type SectionId } from "@/lib/prefs";
 import { currencySymbol } from "@/lib/format";
 import { guestNameSchema } from "@/lib/validate";
 
@@ -40,7 +40,7 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
       <section className="set">
         <div className="set-head">
           <h2>Appearance</h2>
-          <p>Light or dark. You can also flip this with the sun and moon button in the top bar.</p>
+          <p>Light or dark.</p>
         </div>
         <div className="presets" role="group" aria-label="Colour mode">
           {(["dark", "light"] as const).map((t) => (
@@ -68,7 +68,7 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
       <section className="set">
         <div className="set-head">
           <h2>Username</h2>
-          <p>The name shown in the top bar and on your dashboard. Leave it empty to use the name you signed in with.</p>
+          <p>The name your dashboard greets you by. Leave it empty to use the name you signed in with.</p>
         </div>
         <form className="set-name" onSubmit={saveName} noValidate>
           <input
@@ -87,20 +87,25 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
 
       <section className="set">
         <div className="set-head">
-          <h2>What a company page shows</h2>
+          <h2>What you see</h2>
           <p>Untick anything you do not want to see.</p>
         </div>
-        <div className="set-checks">
-          {SECTIONS.map((s) => (
-            <label className="switch" key={s.id}>
-              <input type="checkbox" checked={!prefs.hide.includes(s.id)} onChange={(e) => toggleSection(s.id, e.target.checked)} />
-              <span>
-                {s.label}
-                <small>{s.hint}</small>
-              </span>
-            </label>
-          ))}
-        </div>
+        {SECTION_GROUPS.map((g) => (
+          <div className="set-group" key={g.where}>
+            <h3>{g.title}</h3>
+            <div className="set-checks">
+              {SECTIONS.filter((s) => s.where === g.where).map((s) => (
+                <label className="switch" key={s.id}>
+                  <input type="checkbox" checked={!prefs.hide.includes(s.id)} onChange={(e) => toggleSection(s.id, e.target.checked)} />
+                  <span>
+                    {s.label}
+                    <small>{s.hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
 
       <p className="watch-foot">Settings are saved in this browser, so they will not follow you to another device.</p>

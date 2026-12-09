@@ -30,5 +30,7 @@ export function createRateLimiter(limit: number, windowMs: number) {
 export const lookupLimiter = createRateLimiter(30, 60_000);
 /** Company lookups: 120 a minute per IP address (many people can share one network address). */
 export const ipLookupLimiter = createRateLimiter(120, 60_000);
+/** Company search as you type: 90 a minute per signed-in user. */
+export const searchLimiter = createRateLimiter(90, 60_000);
 /** Sign-in attempts: 20 a minute per IP address. */
 export const signinLimiter = createRateLimiter(20, 60_000);

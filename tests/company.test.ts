@@ -36,6 +36,13 @@ describe("mapLive", () => {
     expect(c).toMatchObject({ name: "XYZ", price: 0, currency: "USD" });
     expect(c.years[0]).toMatchObject({ netIncome: 0, eps: 0 });
   });
+  it("adds cash flow when it is available, keeping capital spending positive", () => {
+    const cash = [{ fiscalYear: "2025", operatingCashFlow: 64.1e9, capitalExpenditure: -3.2e9 }];
+    const c = mapLive("NVDA", profile, income, balance, cash);
+    expect(c.years[1]).toMatchObject({ operatingCashFlow: 64.1e9, capex: 3.2e9 });
+    expect(c.years[0].operatingCashFlow).toBeUndefined();
+    expect(mapLive("NVDA", profile, income, balance).years[1].operatingCashFlow).toBeUndefined();
+  });
   it("reports unknown companies as not found", () => {
     expect(() => mapLive("ZZZZ", [], [], [])).toThrowError(CompanyError);
   });
@@ -60,13 +67,13 @@ describe("getCompany", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("calls the three documented endpoints with the key, server-side", async () => {
+  it("calls the four documented endpoints with the key, server-side", async () => {
     vi.stubEnv("FMP_API_KEY", "test-key-123");
     fetchMock.mockImplementation(async (url: URL) => json(url.pathname.endsWith("/profile") ? profile : url.pathname.endsWith("/income-statement") ? income : balance));
     const c = await getCompany("NVDA");
     expect(c.source).toBe("live");
     const urls = fetchMock.mock.calls.map((call) => call[0] as URL);
-    expect(urls.map((u) => u.pathname).sort()).toEqual(["/stable/balance-sheet-statement", "/stable/income-statement", "/stable/profile"]);
+    expect(urls.map((u) => u.pathname).sort()).toEqual(["/stable/balance-sheet-statement", "/stable/cash-flow-statement", "/stable/income-statement", "/stable/profile"]);
     for (const u of urls) {
       expect(u.origin).toBe("https://financialmodelingprep.com");
       expect(u.searchParams.get("symbol")).toBe("NVDA");

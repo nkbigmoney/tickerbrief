@@ -15,15 +15,16 @@ export default async function Dashboard() {
   const session = await auth();
   if (!session?.user) redirect("/signin");
   const live = hasLiveKey();
-  const first = ((await getPrefs()).name || (session.user.name ?? "")).split(" ")[0];
+  const prefs = await getPrefs();
+  const first = (prefs.name || (session.user.name ?? "")).split(" ")[0];
 
   return (
     <>
       <section className="dash">
         <span className="kicker">Dashboard</span>
         <h1>{first ? `Which company, ${first}?` : "Which company?"}</h1>
-        <p className="lede">Enter a stock ticker and get its brief: what it earns, what it owes, and how the market prices it.</p>
-        <TickerSearch />
+        <p className="lede">Search for a company by name or ticker and get its brief: what it earns, what it owes, and how the market prices it.</p>
+        <TickerSearch showRecent={!prefs.hide.includes("recent")} />
         <div className="kicker" style={{ marginTop: 6 }}>{live ? "Or start with" : "Available in demo mode"}</div>
         <div className="chips">
           {Object.values(DEMO).map((c) => (

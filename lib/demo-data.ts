@@ -9,8 +9,11 @@ type Raw = [year: number, rev: number, gp: number, oi: number, ni: number, eps: 
 
 const B = 1e9;
 
-function rows(raw: Raw[]): YearRow[] {
-  return raw.map(([y, rev, gp, oi, ni, eps, assets, liab, eq, debt, cash, ca, cl]) => ({
+/** Cash flow per year, same order as the rows: [cash from operations, spending on long-term assets]. */
+type Cash = [ocf: number, capex: number];
+
+function rows(raw: Raw[], cashFlow: Cash[] = []): YearRow[] {
+  return raw.map(([y, rev, gp, oi, ni, eps, assets, liab, eq, debt, cash, ca, cl], i) => ({
     year: `FY${y}`,
     revenue: rev * B,
     grossProfit: gp * B,
@@ -24,6 +27,7 @@ function rows(raw: Raw[]): YearRow[] {
     cash: cash * B,
     currentAssets: ca * B,
     currentLiabilities: cl * B,
+    ...(cashFlow[i] ? { operatingCashFlow: cashFlow[i][0] * B, capex: cashFlow[i][1] * B } : {}),
   }));
 }
 
@@ -39,7 +43,7 @@ export const DEMO: Record<string, CompanyData> = {
       [2022, 394.3, 170.8, 119.4, 99.8, 6.11, 352.8, 302.1, 50.7, 120.1, 23.6, 135.4, 154.0],
       [2023, 383.3, 169.1, 114.3, 97.0, 6.13, 352.6, 290.4, 62.1, 111.1, 30.0, 143.6, 145.3],
       [2024, 391.0, 180.7, 123.2, 93.7, 6.08, 365.0, 308.0, 57.0, 106.6, 29.9, 153.0, 176.4],
-    ]),
+    ], [[80.7, 7.3], [104.0, 11.1], [122.2, 10.7], [110.5, 11.0], [118.3, 9.4]]),
   },
   MSFT: {
     symbol: "MSFT", name: "Microsoft Corporation", sector: "Technology", industry: "Software",
@@ -50,7 +54,7 @@ export const DEMO: Record<string, CompanyData> = {
       [2022, 198.3, 135.6, 83.4, 72.7, 9.65, 364.8, 198.3, 166.5, 61.3, 13.9, 169.7, 95.1],
       [2023, 211.9, 146.1, 88.5, 72.4, 9.68, 412.0, 205.8, 206.2, 60.0, 34.7, 184.3, 104.1],
       [2024, 245.1, 171.0, 109.4, 88.1, 11.8, 512.2, 243.7, 268.5, 67.1, 18.3, 159.7, 125.3],
-    ]),
+    ], [[60.7, 15.4], [76.7, 20.6], [89.0, 23.9], [87.6, 28.1], [118.5, 44.5]]),
   },
   KO: {
     symbol: "KO", name: "The Coca-Cola Company", sector: "Consumer Staples", industry: "Beverages",
@@ -61,7 +65,7 @@ export const DEMO: Record<string, CompanyData> = {
       [2022, 43.0, 25.0, 10.9, 9.54, 2.19, 92.8, 66.9, 25.9, 39.1, 9.5, 22.6, 19.7],
       [2023, 45.8, 27.2, 11.3, 10.7, 2.47, 97.7, 70.2, 27.5, 42.1, 9.4, 26.7, 23.6],
       [2024, 47.1, 28.7, 10.0, 10.6, 2.46, 100.5, 74.2, 26.3, 45.2, 10.8, 25.0, 25.2],
-    ]),
+    ], [[9.8, 1.2], [12.6, 1.4], [11.0, 1.5], [11.6, 1.9], [6.8, 2.1]]),
   },
   TSLA: {
     symbol: "TSLA", name: "Tesla, Inc.", sector: "Consumer Discretionary", industry: "Automobiles",
@@ -72,7 +76,7 @@ export const DEMO: Record<string, CompanyData> = {
       [2022, 81.5, 20.9, 13.7, 12.6, 3.62, 82.3, 36.4, 45.9, 5.7, 16.3, 40.9, 26.7],
       [2023, 96.8, 17.7, 8.9, 15.0, 4.3, 106.6, 43.0, 63.6, 9.6, 16.4, 49.6, 28.7],
       [2024, 97.7, 17.5, 7.1, 7.1, 2.04, 122.1, 48.4, 73.7, 13.6, 16.1, 58.4, 28.8],
-    ]),
+    ], [[5.9, 3.2], [11.5, 6.5], [14.7, 7.2], [13.3, 8.9], [14.9, 11.3]]),
   },
 };
 

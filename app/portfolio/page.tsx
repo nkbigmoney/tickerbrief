@@ -32,7 +32,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
           lot.
         </p>
       </header>
-      <Portfolio initialTicker={initialTicker} currency={prefs.currency} rates={rates} />
+      <Portfolio initialTicker={initialTicker} showCharts={!prefs.hide.includes("pfcharts")} currency={prefs.currency} rates={rates} />
       <Disclaimer />
     </>
   );

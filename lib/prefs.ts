@@ -21,12 +21,21 @@ export const CURRENCIES = [
 ] as const;
 
 export const SECTIONS = [
-  { id: "brief", label: "The brief", hint: "the short written summary" },
-  { id: "strength", label: "Buy strength", hint: "the score out of 100" },
-  { id: "scorecard", label: "Scorecard", hint: "the six graded measures" },
-  { id: "hundred", label: "Where the sales money went", hint: "the coloured bar" },
-  { id: "charts", label: "Charts", hint: "five years of sales, margins and balance sheet" },
-  { id: "whatif", label: "What if?", hint: "the sliders" },
+  { id: "brief", where: "company", label: "The brief", hint: "the short written summary" },
+  { id: "strength", where: "company", label: "Buy strength", hint: "the score out of 100" },
+  { id: "scorecard", where: "company", label: "Scorecard", hint: "the six graded measures" },
+  { id: "cash", where: "company", label: "Profit vs cash", hint: "how much of the profit came in as cash" },
+  { id: "hundred", where: "company", label: "Where the sales money went", hint: "the coloured bar" },
+  { id: "charts", where: "company", label: "Charts", hint: "five years of sales, margins and balance sheet" },
+  { id: "whatif", where: "company", label: "What if?", hint: "the sliders" },
+  { id: "recent", where: "search", label: "Recently viewed", hint: "your last few companies, shown when you click the search bar" },
+  { id: "pfcharts", where: "portfolio", label: "Portfolio pie charts", hint: "your money split by company and by sector" },
+] as const;
+
+export const SECTION_GROUPS = [
+  { where: "company", title: "Company page" },
+  { where: "search", title: "Search bar" },
+  { where: "portfolio", title: "Portfolio" },
 ] as const;
 
 export type Theme = "dark" | "light";

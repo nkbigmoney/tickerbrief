@@ -25,6 +25,11 @@ export const TERMS: Record<string, { title: string; url: string; blurb: string }
     url: "https://en.wikipedia.org/wiki/Current_ratio",
     blurb: "The current ratio compares what a company can turn into cash within a year with the bills it must pay within a year.",
   },
+  fcf: {
+    title: "Free cash flow",
+    url: "https://en.wikipedia.org/wiki/Free_cash_flow",
+    blurb: "Free cash flow is the cash a business brings in from its normal operations, minus what it spends on equipment, buildings and other long-term assets. It is the money left over to pay down debt, reward shareholders or invest in something new.",
+  },
   roe: {
     title: "Return on equity",
     url: "https://en.wikipedia.org/wiki/Return_on_equity",

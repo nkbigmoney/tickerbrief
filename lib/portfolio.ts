@@ -174,3 +174,26 @@ export function checkPortfolio(positions: Position[]): Checkup {
 
   return { rows, total, score, ...overall, paid, gain, notes };
 }
+
+export type Slice = { key: string; label: string; value: number; share: number };
+
+/**
+ * Group holdings for a pie chart: the five biggest groups by value, largest first,
+ * and everything else folded into one "Other" slice.
+ */
+export function slicesBy(rows: Row[], group: (r: Row) => { key: string; label: string }, named = 5): Slice[] {
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  if (!(total > 0)) return [];
+  const map = new Map<string, Slice>();
+  for (const r of rows) {
+    const g = group(r);
+    const s = map.get(g.key) ?? { key: g.key, label: g.label, value: 0, share: 0 };
+    s.value += r.value;
+    map.set(g.key, s);
+  }
+  const all = [...map.values()].sort((a, b) => b.value - a.value);
+  const keep = all.length > named + 1 ? all.slice(0, named) : all;
+  const rest = all.slice(keep.length);
+  const out = rest.length ? [...keep, { key: "__other", label: `Other (${rest.length})`, value: rest.reduce((a, s) => a + s.value, 0), share: 0 }] : keep;
+  return out.map((s) => ({ ...s, share: s.value / total }));
+}

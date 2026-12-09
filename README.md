@@ -15,8 +15,10 @@ Financial statements and earnings, made simple.
 - **Buy strength.** One score out of 100 that rolls the six scorecard measures together at today's share price, with the points each measure contributed.
 - **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, with the strongest figure in each row marked.
 - **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
-- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Stored in the browser; only tickers are sent to the server.
-- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name shown for you, and which sections a company page shows. Saved in a browser cookie.
+- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, pie charts of where the money sits by company and by sector, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Stored in the browser; only tickers are sent to the server.
+- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, portfolio charts). Saved in a browser cookie.
+- **Search by name.** Type "coca cola" or "KO". Common companies are matched from a built-in list; others are looked up with the data provider. Clicking the empty search bar shows recently viewed companies.
+- **Profit vs cash.** Compares each year's profit with the cash that actually came in from running the business, and shows free cash flow (cash left after spending on equipment and buildings).
 - **Wikipedia links.** Click the title of any scorecard measure for a pop-up that links to the Wikipedia article on that term.
 - **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
 - **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
@@ -64,7 +66,7 @@ Turn on at least one sign-in method, or nobody can get in.
 2. Put it in `.env.local` (and later in Vercel) as `FMP_API_KEY=your_key`.
 3. Restart the app. The dashboard will say "Live data is on".
 
-The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs three requests, and results are cached for six hours, so that is roughly 80 new companies a day. If the limit is hit, the four demo companies keep working.
+The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. If the limit is hit, the four demo companies keep working.
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
@@ -150,6 +152,7 @@ app/                    pages and API routes
   portfolio             holdings, totals and the portfolio check-up
   compare               side-by-side comparison of two to four companies
   dashboard, signin     search and sign-in
+  api/search            search suggestions (signed-in users only)
 components/             scorecard, buy strength, watchlist, compare form, charts, sliders
 lib/
   company.ts            market-data fetching, the only place the API key is used
@@ -159,6 +162,9 @@ lib/
   prefs.ts              the settings cookie; prefs-server.ts reads it on the server
   currency.ts, fx.ts    converting figures into the display currency; exchange rates
   terms.ts              Wikipedia links for each measure
+  cash.ts               profit vs cash and free cash flow
+  search.ts, popular.ts search matching; built-in list of well-known companies
+  recent.ts             recently viewed, kept in the browser
   portfolio.ts          portfolio totals and the notes on what stands out
   holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage

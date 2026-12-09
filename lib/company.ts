@@ -1,6 +1,7 @@
 import "server-only";
 import type { CompanyData, YearRow } from "./types";
 import { DEMO, DEMO_TICKERS } from "./demo-data";
+import type { Suggestion } from "./search";
 
 const BASE = "https://financialmodelingprep.com/stable";
 const PLACEHOLDERS = new Set(["", "your_fmp_api_key_here", "demo", "changeme", "replace_me"]);
@@ -64,15 +65,17 @@ const yearOf = (r: Rec): string => {
 };
 
 /** Turn raw provider rows into our own shape. Exported so it can be unit-tested without the network. */
-export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: Rec[]): CompanyData {
+export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: Rec[], cashFlow: Rec[] = []): CompanyData {
   const p = profile[0];
   const annual = income.filter((r) => yearOf(r) && num(r.revenue) !== 0);
   if (!p || !annual.length) throw new CompanyError(`No annual financial statements were found for ${symbol}.`, 404);
 
   const balByYear = new Map(balance.map((b) => [yearOf(b), b]));
+  const cashByYear = new Map(cashFlow.map((r) => [yearOf(r), r]));
   const years: YearRow[] = annual
     .map((i) => {
       const b: Rec = balByYear.get(yearOf(i)) ?? {};
+      const cf = cashByYear.get(yearOf(i));
       const assets = num(b.totalAssets);
       const liabilities = num(b.totalLiabilities);
       const equity = num(b.totalStockholdersEquity ?? b.totalEquity);
@@ -90,6 +93,13 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
         cash: num(b.cashAndCashEquivalents),
         currentAssets: num(b.totalCurrentAssets),
         currentLiabilities: num(b.totalCurrentLiabilities),
+        ...(cf
+          ? {
+              operatingCashFlow: num(cf.operatingCashFlow ?? cf.netCashProvidedByOperatingActivities),
+              // Reported as a negative number (money going out); kept positive here.
+              capex: Math.abs(num(cf.capitalExpenditure ?? cf.investmentsInPropertyPlantAndEquipment)),
+            }
+          : {}),
       };
     })
     .sort((a, b) => a.year.localeCompare(b.year))
@@ -112,12 +122,14 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
 }
 
 async function fetchLive(symbol: string): Promise<CompanyData> {
-  const [profile, income, balance] = await Promise.all([
+  const [profile, income, balance, cashFlow] = await Promise.all([
     fmp("profile", { symbol }),
     fmp("income-statement", { symbol, limit: "5" }),
     fmp("balance-sheet-statement", { symbol, limit: "5" }),
+    // Optional: the brief still works without it, the profit vs cash section just stays hidden.
+    fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]),
   ]);
-  return mapLive(symbol, profile, income, balance);
+  return mapLive(symbol, profile, income, balance, cashFlow);
 }
 
 /** Symbol must already be validated with parseTicker(). */
@@ -139,3 +151,35 @@ export async function getCompany(symbol: string): Promise<CompanyData> {
     throw new CompanyError(MSG.down, 502);
   }
 }
+
+const US_EXCHANGES = new Set(["NASDAQ", "NYSE", "AMEX"]);
+
+/**
+ * Look companies up by name with the market-data provider. Results are cached for a day.
+ * Only US listings are returned, since those are what the free data plan covers.
+ * Any failure returns an empty list: search is a convenience, never a blocker.
+ */
+export async function searchCompanies(query: string): Promise<Suggestion[]> {
+  if (!hasLiveKey()) return [];
+  try {
+    const url = new URL(`${BASE}/search-name`);
+    url.searchParams.set("query", query);
+    url.searchParams.set("limit", "20");
+    url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+    const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 }, signal: AbortSignal.timeout(5000), headers: { accept: "application/json" } });
+    if (!res.ok) return [];
+    const json: unknown = await res.json();
+    if (!Array.isArray(json)) return [];
+    const out: Suggestion[] = [];
+    for (const r of json.filter(isRec)) {
+      const symbol = str(r.symbol, 12).toUpperCase();
+      const exchange = str(r.exchange ?? r.exchangeShortName, 20).toUpperCase();
+      if (!/^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(symbol) || !US_EXCHANGES.has(exchange)) continue;
+      out.push({ symbol, name: str(r.name, 120) || symbol, exchange });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+

@@ -12,6 +12,10 @@ export type YearRow = {
   cash: number;
   currentAssets: number;
   currentLiabilities: number;
+  /** Cash that came in from running the business. Missing when the cash flow statement was not available. */
+  operatingCashFlow?: number;
+  /** Money spent on equipment, buildings and other long-term assets, as a positive number. */
+  capex?: number;
 };
 
 export type CompanyData = {

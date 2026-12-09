@@ -2,15 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BuyStrength } from "@/components/BuyStrength";
+import { CashFlow } from "@/components/CashFlow";
+import { RecordVisit } from "@/components/RecordVisit";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
 import { ScoreCards } from "@/components/ScoreCard";
 import { WatchButton } from "@/components/WatchButton";
 import { WhatIf } from "@/components/WhatIf";
+import { buildCash } from "@/lib/cash";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
+import { SECTIONS } from "@/lib/prefs";
 import { getPrefs } from "@/lib/prefs-server";
 import { parseTicker } from "@/lib/validate";
 
@@ -41,10 +45,12 @@ export default async function CompanyPage({ params }: Params) {
   const short = shortName(c.name);
   const sym = currencySymbol(c.currency);
   const show = (id: (typeof prefs.hide)[number]) => !prefs.hide.includes(id);
-  const nothingShown = prefs.hide.length >= 6;
+  const cash = buildCash(c);
+  const nothingShown = SECTIONS.filter((s) => s.where === "company").every((s) => prefs.hide.includes(s.id));
 
   return (
     <>
+      <RecordVisit symbol={c.symbol} name={c.name} />
       <header className="co-head">
         <span className="kicker">
           <Link href="/dashboard">Dashboard</Link> / {c.symbol}
@@ -100,6 +106,16 @@ export default async function CompanyPage({ params }: Params) {
             <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
           </div>
           <ScoreCards items={scorecard} />
+        </section>
+      ) : null}
+
+      {show("cash") && cash ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Profit vs cash</h2>
+            <p>Profit is worked out by accountants. Cash is what actually came in. Healthy businesses usually turn most of their profit into cash.</p>
+          </div>
+          <CashFlow view={cash} currency={c.currency} />
         </section>
       ) : null}
 

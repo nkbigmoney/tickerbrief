@@ -52,6 +52,8 @@ export function convertCompany(c: CompanyData, rates: Rates, target: string): Co
       cash: y.cash * fs,
       currentAssets: y.currentAssets * fs,
       currentLiabilities: y.currentLiabilities * fs,
+      ...(y.operatingCashFlow !== undefined ? { operatingCashFlow: y.operatingCashFlow * fs } : {}),
+      ...(y.capex !== undefined ? { capex: y.capex * fs } : {}),
     })),
   };
 }

@@ -6,6 +6,7 @@ import { fxFactor, type Rates } from "@/lib/currency";
 import { fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
 import { HOLDINGS_MAX, useHoldings } from "@/lib/holdings";
 import { checkPortfolio, type Position } from "@/lib/portfolio";
+import { PortfolioCharts } from "./PortfolioCharts";
 import type { Strength } from "@/lib/strength";
 import type { CompanyData } from "@/lib/types";
 
@@ -17,9 +18,9 @@ type Entry = { state: "loading" } | { state: "error"; message: string } | { stat
 const signed = (n: number) => `${n >= 0 ? "+" : "-"}${fmtPct(Math.abs(n), 1)}`;
 const shareCount = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
-type Props = { initialTicker?: string; /** Display currency and the rates used to convert prices paid into it. */ currency: string; rates: Rates };
+type Props = { initialTicker?: string; /** Show the pie charts (a setting). */ showCharts?: boolean; /** Display currency and the rates used to convert prices paid into it. */ currency: string; rates: Rates };
 
-export function Portfolio({ initialTicker = "", currency, rates }: Props) {
+export function Portfolio({ initialTicker = "", showCharts = true, currency, rates }: Props) {
   const { items, ready, save, remove } = useHoldings();
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const asked = useRef(new Set<string>());
@@ -140,6 +141,8 @@ export function Portfolio({ initialTicker = "", currency, rates }: Props) {
               <span className="pf-sub">{check.rows[0] ? `largest: ${check.rows[0].symbol} at ${fmtPct(check.rows[0].weight, 0)}` : "loading prices"}</span>
             </div>
           </div>
+
+          {showCharts ? <PortfolioCharts rows={check.rows} currency={currency} /> : null}
 
           <div className="cmp pf-table">
             <table>
