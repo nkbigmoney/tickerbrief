@@ -30,6 +30,21 @@ export const TERMS: Record<string, { title: string; url: string; blurb: string }
     url: "https://en.wikipedia.org/wiki/Free_cash_flow",
     blurb: "Free cash flow is the cash a business brings in from its normal operations, minus what it spends on equipment, buildings and other long-term assets. It is the money left over to pay down debt, reward shareholders or invest in something new.",
   },
+  dividend: {
+    title: "Dividend",
+    url: "https://en.wikipedia.org/wiki/Dividend",
+    blurb: "A dividend is cash a company pays to its shareholders out of its profit, usually every three months. Here it is shown per share for the whole year.",
+  },
+  yield: {
+    title: "Dividend yield",
+    url: "https://en.wikipedia.org/wiki/Dividend_yield",
+    blurb: "Dividend yield is a year's dividends per share divided by the current share price. It shows how much cash the shares pay out each year for every 100 invested at today's price.",
+  },
+  payout: {
+    title: "Dividend payout ratio",
+    url: "https://en.wikipedia.org/wiki/Dividend_payout_ratio",
+    blurb: "The payout ratio is the share of a year's profit paid out as dividends. A ratio above 100% means the company paid out more than it earned that year.",
+  },
   roe: {
     title: "Return on equity",
     url: "https://en.wikipedia.org/wiki/Return_on_equity",

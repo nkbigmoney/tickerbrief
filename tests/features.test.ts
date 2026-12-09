@@ -74,7 +74,7 @@ describe("company search", () => {
 
 describe("portfolio pie slices", () => {
   const row = (symbol: string, value: number, sector = ""): Row =>
-    ({ symbol, name: symbol, sector, shares: 1, cost: null, price: value, score: 50, label: "", tone: "neutral", weak: [], value, weight: 0, gain: null });
+    ({ symbol, name: symbol, sector, shares: 1, cost: null, price: value, score: 50, label: "", tone: "neutral", weak: [], value, weight: 0, gain: null, income: null });
   it("keeps the five biggest and folds the rest into Other", () => {
     const rows = [row("A", 50), row("B", 40), row("C", 30), row("D", 20), row("E", 10), row("F", 5), row("G", 5)];
     const s = slicesBy(rows, (r) => ({ key: r.symbol, label: r.symbol }));

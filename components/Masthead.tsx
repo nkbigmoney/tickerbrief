@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
+import { SlashSearch } from "./SlashSearch";
 
 /** The mark: a small chart inside a speech bubble, for "the numbers, in plain English". Follows the theme. */
 export function LogoMark({ size = 22 }: { size?: number }) {
@@ -28,7 +29,9 @@ export async function Masthead() {
               <Link href="/dashboard" className="navlink">Dashboard</Link>
               <Link href="/compare" className="navlink">Compare</Link>
               <Link href="/portfolio" className="navlink">Portfolio</Link>
+              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
               <Link href="/settings" className="navlink">Settings</Link>
+              <SlashSearch />
               <form
                 action={async () => {
                   "use server";
@@ -41,6 +44,7 @@ export async function Masthead() {
           ) : (
             <>
               <a href="/#how" className="navlink hide-sm">How it works</a>
+              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
               <Link href="/signin" className="navlink">Log in</Link>
               <Link href="/signin" className="btn sm">Get started</Link>
             </>

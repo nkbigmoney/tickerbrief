@@ -22,9 +22,14 @@ export const CURRENCIES = [
 
 export const SECTIONS = [
   { id: "brief", where: "company", label: "The brief", hint: "the short written summary" },
+  { id: "changes", where: "company", label: "What changed this year", hint: "this year's report against last year's" },
+  { id: "peers", where: "company", label: "Similar companies", hint: "competitors to open or compare" },
   { id: "strength", where: "company", label: "Buy strength", hint: "the score out of 100" },
   { id: "scorecard", where: "company", label: "Scorecard", hint: "the six graded measures" },
+  { id: "flags", where: "company", label: "Warning signs", hint: "easy-to-miss patterns in the reports" },
+  { id: "price", where: "company", label: "Share price chart", hint: "one and five years, with live data" },
   { id: "cash", where: "company", label: "Profit vs cash", hint: "how much of the profit came in as cash" },
+  { id: "dividends", where: "company", label: "Dividends", hint: "what it pays shareholders each year" },
   { id: "hundred", where: "company", label: "Where the sales money went", hint: "the coloured bar" },
   { id: "charts", where: "company", label: "Charts", hint: "five years of sales, margins and balance sheet" },
   { id: "whatif", where: "company", label: "What if?", hint: "the sliders" },

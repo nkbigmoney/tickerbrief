@@ -6,13 +6,15 @@ import { fxFactor, type Rates } from "@/lib/currency";
 import { fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
 import { HOLDINGS_MAX, useHoldings } from "@/lib/holdings";
 import { checkPortfolio, type Position } from "@/lib/portfolio";
+import { latestDividendPerShare } from "@/lib/dividends";
 import { PortfolioCharts } from "./PortfolioCharts";
+import { PortfolioImport } from "./PortfolioImport";
 import type { Strength } from "@/lib/strength";
 import type { CompanyData } from "@/lib/types";
 
 const PATTERN = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
-type Brief = { company: Pick<CompanyData, "name" | "sector" | "price" | "currency">; strength: Strength };
+type Brief = { company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "years">; strength: Strength };
 type Entry = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; brief: Brief };
 
 const signed = (n: number) => `${n >= 0 ? "+" : "-"}${fmtPct(Math.abs(n), 1)}`;
@@ -67,6 +69,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
         // A price paid entered under another display currency is converted at today's rate.
         cost: h.cost === null ? null : ((f) => (f === null ? null : h.cost! * f))(fxFactor(h.cur, company.currency, rates)),
         price: company.price, score: strength.score, label: strength.label, tone: strength.tone, weak,
+        dividend: latestDividendPerShare(Array.isArray(company.years) ? company.years : []),
       });
     }
     return checkPortfolio(positions);
@@ -112,6 +115,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
         <button className="btn" type="submit">Add holding</button>
       </form>
       <p className="err" role="alert">{error}</p>
+      <PortfolioImport />
 
       {items.length === 0 ? (
         <p className="watch-empty">
@@ -136,6 +140,15 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
               <span className={`grade ${check.tone}`}>{check.label}</span>
             </div>
             <div className="mini">
+              <span className="mini-label">Yearly dividends</span>
+              <span className="pf-big">{check.income !== null ? fmtMoney(check.income, currency) : loading ? "…" : "n/a"}</span>
+              <span className="pf-sub">
+                {check.income === null
+                  ? "not known for these companies"
+                  : `${check.incomeYield !== null ? `${fmtPct(check.incomeYield)} of their value, ` : ""}at the latest yearly rate${check.incomeMissing ? `; ${check.incomeMissing} not known` : ""}`}
+              </span>
+            </div>
+            <div className="mini">
               <span className="mini-label">Holdings</span>
               <span className="pf-big">{items.length}</span>
               <span className="pf-sub">{check.rows[0] ? `largest: ${check.rows[0].symbol} at ${fmtPct(check.rows[0].weight, 0)}` : "loading prices"}</span>
@@ -154,6 +167,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
                   <th scope="col">Value</th>
                   <th scope="col">Share of portfolio</th>
                   <th scope="col">Since you bought</th>
+                  <th scope="col">Dividends a year</th>
                   <th scope="col">Buy strength</th>
                   <th scope="col"><span className="sr">Remove</span></th>
                 </tr>
@@ -180,10 +194,11 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
                             <div className="meter sm pf-weight" aria-hidden="true"><i style={{ width: `${row.weight * 100}%` }} /></div>
                           </td>
                           <td className={row.gain === null ? "cmp-none" : row.gain >= 0 ? "pf-up" : "pf-down"}>{row.gain === null ? "not entered" : signed(row.gain)}</td>
+                          <td className={row.income ? undefined : "cmp-none"}>{row.income === null ? "not known" : row.income === 0 ? "none" : fmtMoney(row.income, currency)}</td>
                           <td><span className={`grade ${row.tone}`}>{row.score === null ? "No score" : `${row.score} · ${row.label}`}</span></td>
                         </>
                       ) : (
-                        <td colSpan={5} className="cmp-none">{e?.state === "error" ? "Not counted in the totals." : "Loading…"}</td>
+                        <td colSpan={6} className="cmp-none">{e?.state === "error" ? "Not counted in the totals." : "Loading…"}</td>
                       )}
                       <td>
                         <button type="button" className="watch-x" onClick={() => remove(h.symbol)} aria-label={`Remove ${h.symbol} from the portfolio`}>

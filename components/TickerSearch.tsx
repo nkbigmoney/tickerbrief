@@ -83,6 +83,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
       <div className="search">
         <input
           className="input find"
+          data-search
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

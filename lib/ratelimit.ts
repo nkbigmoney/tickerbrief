@@ -32,5 +32,9 @@ export const lookupLimiter = createRateLimiter(30, 60_000);
 export const ipLookupLimiter = createRateLimiter(120, 60_000);
 /** Company search as you type: 90 a minute per signed-in user. */
 export const searchLimiter = createRateLimiter(90, 60_000);
+/** Public share pages and their preview images: 20 a minute per IP address. */
+export const shareLimiter = createRateLimiter(20, 60_000);
+/** Public share pages for everyone together, per server instance, to protect the market-data quota. */
+export const shareGlobalLimiter = createRateLimiter(600, 60 * 60_000);
 /** Sign-in attempts: 20 a minute per IP address. */
 export const signinLimiter = createRateLimiter(20, 60_000);

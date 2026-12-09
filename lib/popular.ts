@@ -85,4 +85,6 @@ export const POPULAR: readonly (readonly [string, string, string?])[] = [
   ["MDLZ", "Mondelez International, Inc.", "oreo cadbury"],
   ["HSY", "The Hershey Company"],
   ["CL", "Colgate-Palmolive Company"],
+  ["KDP", "Keurig Dr Pepper Inc.", "dr pepper"],
+  ["MNST", "Monster Beverage Corporation", "monster energy"],
 ];

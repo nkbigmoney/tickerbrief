@@ -16,6 +16,10 @@ export type YearRow = {
   operatingCashFlow?: number;
   /** Money spent on equipment, buildings and other long-term assets, as a positive number. */
   capex?: number;
+  /** Average number of shares during the year, counting options and similar (diluted). */
+  shares?: number;
+  /** Dividends paid to shareholders during the year, as a positive number. Missing without a cash flow statement. */
+  dividendsPaid?: number;
 };
 
 export type CompanyData = {

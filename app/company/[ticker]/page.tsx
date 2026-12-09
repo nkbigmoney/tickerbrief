@@ -3,6 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BuyStrength } from "@/components/BuyStrength";
 import { CashFlow } from "@/components/CashFlow";
+import { Changes } from "@/components/Changes";
+import { Dividends } from "@/components/Dividends";
+import { Flags } from "@/components/Flags";
+import { PriceChart } from "@/components/PriceChart";
+import { ShareButton } from "@/components/ShareButton";
 import { RecordVisit } from "@/components/RecordVisit";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
@@ -11,6 +16,11 @@ import { ScoreCards } from "@/components/ScoreCard";
 import { WatchButton } from "@/components/WatchButton";
 import { WhatIf } from "@/components/WhatIf";
 import { buildCash } from "@/lib/cash";
+import { buildChanges } from "@/lib/changes";
+import { getPeers, getPriceHistory } from "@/lib/company";
+import { buildDividends } from "@/lib/dividends";
+import { buildFlags } from "@/lib/flags";
+import { compareHref } from "@/lib/peers";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
@@ -40,12 +50,20 @@ export default async function CompanyPage({ params }: Params) {
   }
 
   const prefs = await getPrefs();
-  const { company: c, metrics: m, scorecard, summary, strength } = result.data;
+  const { company: c, metrics: m, scorecard, summary, strength, priceFactor } = result.data;
   const last = c.years[c.years.length - 1];
   const short = shortName(c.name);
   const sym = currencySymbol(c.currency);
   const show = (id: (typeof prefs.hide)[number]) => !prefs.hide.includes(id);
   const cash = buildCash(c);
+  const changes = buildChanges(c);
+  const flags = buildFlags(c);
+  const dividends = buildDividends(c);
+  // Both are optional extras: they come back empty in demo mode or if the provider has no data.
+  const [peers, prices] = await Promise.all([
+    show("peers") ? getPeers(c.symbol) : Promise.resolve([]),
+    show("price") ? getPriceHistory(c.symbol) : Promise.resolve(null),
+  ]);
   const nothingShown = SECTIONS.filter((s) => s.where === "company").every((s) => prefs.hide.includes(s.id));
 
   return (
@@ -66,7 +84,21 @@ export default async function CompanyPage({ params }: Params) {
           <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={c.currency} score={strength.score} label={strength.label} tone={strength.tone} />
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
           <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
+          <ShareButton symbol={c.symbol} name={c.name} />
         </div>
+        {peers.length ? (
+          <div className="peers">
+            <span>Similar companies</span>
+            {peers.map((p) => (
+              <Link key={p.symbol} className="chip" href={`/company/${encodeURIComponent(p.symbol)}`} title={p.name}>
+                {p.symbol}
+              </Link>
+            ))}
+            <Link className="peers-cmp" href={compareHref(c.symbol, peers)}>
+              Compare all {Math.min(4, peers.length + 1)} side by side
+            </Link>
+          </div>
+        ) : null}
         {c.note ? <p className="notice">{c.note}</p> : null}
         {c.source === "live" || c.convertedFrom ? (
           <p className="source">
@@ -86,6 +118,16 @@ export default async function CompanyPage({ params }: Params) {
         <section className="brief">
           <span className="kicker">The brief</span>
           <p>{summary}</p>
+        </section>
+      ) : null}
+
+      {show("changes") && changes ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>What changed since {changes.since}</h2>
+            <p>The {changes.latest} annual report next to the one before it.</p>
+          </div>
+          <Changes view={changes} />
         </section>
       ) : null}
 
@@ -109,6 +151,26 @@ export default async function CompanyPage({ params }: Params) {
         </section>
       ) : null}
 
+      {show("flags") ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Warning signs</h2>
+            <p>Patterns across the last {c.years.length === 1 ? "year" : `${c.years.length} years`} that are easy to miss in a single report. Reasons to dig deeper, not verdicts.</p>
+          </div>
+          <Flags view={flags} />
+        </section>
+      ) : null}
+
+      {show("price") && prices ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Share price</h2>
+            <p>What the market has paid for one share, day by day. Hover or tap the line for a date.</p>
+          </div>
+          <PriceChart points={prices} currency={c.currency} factor={priceFactor} name={short} />
+        </section>
+      ) : null}
+
       {show("cash") && cash ? (
         <section className="sec">
           <div className="sec-head">
@@ -116,6 +178,16 @@ export default async function CompanyPage({ params }: Params) {
             <p>Profit is worked out by accountants. Cash is what actually came in. Healthy businesses usually turn most of their profit into cash.</p>
           </div>
           <CashFlow view={cash} currency={c.currency} />
+        </section>
+      ) : null}
+
+      {show("dividends") && dividends ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Dividends</h2>
+            <p>Cash the company pays its shareholders each year, worked out from its cash flow statement.</p>
+          </div>
+          <Dividends view={dividends} currency={c.currency} />
         </section>
       ) : null}
 

@@ -19,6 +19,16 @@ Financial statements and earnings, made simple.
 - **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, portfolio charts). Saved in a browser cookie.
 - **Search by name.** Type "coca cola" or "KO". Common companies are matched from a built-in list; others are looked up with the data provider. Clicking the empty search bar shows recently viewed companies.
 - **Profit vs cash.** Compares each year's profit with the cash that actually came in from running the business, and shows free cash flow (cash left after spending on equipment and buildings).
+- **What changed this year.** The latest annual report next to the one before: sales, profit, margin, debt, cash, share count and dividend, each with the change.
+- **Warning signs.** Flags for patterns that are easy to miss: more shares every year, margins falling three years running, debt growing faster than sales, profit not turning into cash, losses, shrinking sales, owing more than it owns, and dividends bigger than profit.
+- **Dividends.** What the company paid per share each year, as a share of today's price and of its profit, and whether it has been growing. Worked out from the cash flow statement, so it costs no extra requests.
+- **Share price chart.** One and five years of daily closing prices (live data only).
+- **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
+- **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
+- **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
+- **Keyboard.** Press `/` on any page to jump to the search box.
+- **Broker import.** Load the positions CSV that Fidelity, Schwab, Vanguard, E*TRADE and most brokers export. The file is read in the browser and never uploaded.
+- **Dividend income.** The portfolio adds up what your holdings pay each year at the latest rate.
 - **Wikipedia links.** Click the title of any scorecard measure for a pop-up that links to the Wikipedia article on that term.
 - **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
 - **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
@@ -66,7 +76,7 @@ Turn on at least one sign-in method, or nobody can get in.
 2. Put it in `.env.local` (and later in Vercel) as `FMP_API_KEY=your_key`.
 3. Restart the app. The dashboard will say "Live data is on".
 
-The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. If the limit is hit, the four demo companies keep working.
+The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. The share price chart costs one request per company (cached six hours), and "similar companies" one per company outside the built-in groups (cached a day). Both can be switched off in Settings. Public share pages are limited to 20 a minute per visitor so strangers cannot use up the quota. If the limit is hit, the four demo companies keep working.
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
@@ -148,6 +158,8 @@ P/E is described rather than judged: a high P/E is not "bad" and a low one is no
 app/                    pages and API routes
   api/company/[ticker]  JSON endpoint (signed-in users only)
   company/[ticker]      the brief
+  share/[ticker]        public share page and its preview image (no sign-in)
+  glossary              every term in plain English (public)
   settings              currency, light/dark mode, username, sections
   portfolio             holdings, totals and the portfolio check-up
   compare               side-by-side comparison of two to four companies
@@ -165,6 +177,11 @@ lib/
   cash.ts               profit vs cash and free cash flow
   search.ts, popular.ts search matching; built-in list of well-known companies
   recent.ts             recently viewed, kept in the browser
+  changes.ts, flags.ts  what changed this year; warning signs
+  dividends.ts          dividend per share, yield and payout
+  peers.ts, prices.ts   similar companies; share price history helpers
+  csv.ts                broker CSV import
+  glossary.ts           glossary entries
   portfolio.ts          portfolio totals and the notes on what stands out
   holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage

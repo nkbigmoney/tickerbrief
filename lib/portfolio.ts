@@ -16,6 +16,8 @@ export type Position = {
   tone: Tone;
   /** Names of the lowest-scoring buy strength measures, lower-case. */
   weak: string[];
+  /** Dividend paid per share over the latest year. 0 for companies that pay none; null or missing when unknown. */
+  dividend?: number | null;
 };
 
 export type Row = Position & {
@@ -24,6 +26,8 @@ export type Row = Position & {
   weight: number;
   /** Change from the price paid, e.g. 0.25 for +25%. Null without a cost. */
   gain: number | null;
+  /** Yearly dividend income from this holding at the latest rate. Null when unknown. */
+  income: number | null;
 };
 
 export type Note = { id: string; tone: Tone; title: string; detail: string };
@@ -38,6 +42,11 @@ export type Checkup = {
   /** Total paid and total gain, only when every holding has a price paid. */
   paid: number | null;
   gain: number | null;
+  /** Yearly dividend income across the holdings where it is known, and that as a share of their value. */
+  income: number | null;
+  incomeYield: number | null;
+  /** How many holdings the income figure leaves out because their dividend is unknown. */
+  incomeMissing: number;
   notes: Note[];
 };
 
@@ -55,7 +64,8 @@ export function checkPortfolio(positions: Position[]): Checkup {
   const rows: Row[] = priced
     .map((p) => {
       const value = p.shares * p.price;
-      return { ...p, value, weight: total > 0 ? value / total : 0, gain: p.cost !== null && p.cost > 0 ? p.price / p.cost - 1 : null };
+      const income = p.dividend === null || p.dividend === undefined || !Number.isFinite(p.dividend) ? null : p.shares * p.dividend;
+      return { ...p, value, weight: total > 0 ? value / total : 0, gain: p.cost !== null && p.cost > 0 ? p.price / p.cost - 1 : null, income };
     })
     .sort((a, b) => b.value - a.value);
 
@@ -67,6 +77,12 @@ export function checkPortfolio(positions: Position[]): Checkup {
   const allCosted = rows.length > 0 && rows.every((r) => r.cost !== null && r.cost > 0);
   const paid = allCosted ? rows.reduce((a, r) => a + r.shares * (r.cost as number), 0) : null;
   const gain = paid !== null && paid > 0 ? total / paid - 1 : null;
+
+  const known = rows.filter((r) => r.income !== null);
+  const income = known.length ? known.reduce((a, r) => a + (r.income as number), 0) : null;
+  const knownValue = known.reduce((a, r) => a + r.value, 0);
+  const incomeYield = income !== null && knownValue > 0 ? income / knownValue : null;
+  const incomeMissing = rows.length - known.length;
 
   const notes: Note[] = [];
   const top = rows[0];
@@ -172,7 +188,7 @@ export function checkPortfolio(positions: Position[]): Checkup {
     });
   }
 
-  return { rows, total, score, ...overall, paid, gain, notes };
+  return { rows, total, score, ...overall, paid, gain, income, incomeYield, incomeMissing, notes };
 }
 
 export type Slice = { key: string; label: string; value: number; share: number };

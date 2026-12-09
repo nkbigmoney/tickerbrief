@@ -29,6 +29,8 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   eslint: { ignoreDuringBuilds: true },
+  // The share-link preview image reads its font from disk; make sure the files ship with it.
+  outputFileTracingIncludes: { "/share/**": ["./assets/fonts/**"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

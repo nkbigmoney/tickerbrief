@@ -2,6 +2,8 @@ import "server-only";
 import type { CompanyData, YearRow } from "./types";
 import { DEMO, DEMO_TICKERS } from "./demo-data";
 import type { Suggestion } from "./search";
+import { localPeers, nameOf, type Peer } from "./peers";
+import { thinPrices, type PricePoint } from "./prices";
 
 const BASE = "https://financialmodelingprep.com/stable";
 const PLACEHOLDERS = new Set(["", "your_fmp_api_key_here", "demo", "changeme", "replace_me"]);
@@ -79,6 +81,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
       const assets = num(b.totalAssets);
       const liabilities = num(b.totalLiabilities);
       const equity = num(b.totalStockholdersEquity ?? b.totalEquity);
+      const shares = num(i.weightedAverageShsOutDil ?? i.weightedAverageShsOut);
       return {
         year: `FY${yearOf(i)}`,
         revenue: num(i.revenue),
@@ -93,11 +96,14 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
         cash: num(b.cashAndCashEquivalents),
         currentAssets: num(b.totalCurrentAssets),
         currentLiabilities: num(b.totalCurrentLiabilities),
+        ...(shares > 0 ? { shares } : {}),
         ...(cf
           ? {
               operatingCashFlow: num(cf.operatingCashFlow ?? cf.netCashProvidedByOperatingActivities),
               // Reported as a negative number (money going out); kept positive here.
               capex: Math.abs(num(cf.capitalExpenditure ?? cf.investmentsInPropertyPlantAndEquipment)),
+              // Also reported as money going out.
+              dividendsPaid: Math.abs(num(cf.commonDividendsPaid ?? cf.netDividendsPaid ?? cf.dividendsPaid)),
             }
           : {}),
       };
@@ -183,3 +189,54 @@ export async function searchCompanies(query: string): Promise<Suggestion[]> {
   }
 }
 
+
+/** A provider call that is a nice-to-have: any failure gives null, never an error page. */
+async function optional(path: string, params: Record<string, string>, revalidate: number, ms = 5000): Promise<unknown> {
+  try {
+    const url = new URL(`${BASE}/${path}`);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+    const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(ms), headers: { accept: "application/json" } });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+const TICKER = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
+
+/**
+ * Companies that compete with this one. The built-in groups answer the common cases for free;
+ * otherwise the provider is asked once a day. In demo mode only the demo companies can be opened,
+ * so only those are offered.
+ */
+export async function getPeers(symbol: string): Promise<Peer[]> {
+  if (!hasLiveKey()) return localPeers(symbol, 10).filter((p) => p.symbol in DEMO).slice(0, 3);
+  const local = localPeers(symbol, 3);
+  if (local.length) return local;
+  const json = await optional("stock-peers", { symbol }, 60 * 60 * 24);
+  if (!Array.isArray(json)) return [];
+  const out: Peer[] = [];
+  for (const r of json.filter(isRec)) {
+    // Current shape: one row per peer. Older shape: { peersList: [...] }.
+    const rows: Rec[] = Array.isArray(r.peersList) ? r.peersList.map((t) => ({ symbol: t })) : [r];
+    for (const row of rows) {
+      const t = str(row.symbol, 12).toUpperCase();
+      if (!TICKER.test(t) || t === symbol || out.some((p) => p.symbol === t)) continue;
+      out.push({ symbol: t, name: str(row.companyName, 120) || nameOf(t) });
+    }
+  }
+  return out.slice(0, 3);
+}
+
+/** Daily closing prices for about five years, thinned out for the chart. Null in demo mode or on any failure. */
+export async function getPriceHistory(symbol: string): Promise<PricePoint[] | null> {
+  if (!hasLiveKey()) return null;
+  const from = new Date(Date.now() - (5 * 365 + 7) * 86_400_000).toISOString().slice(0, 10);
+  const json = await optional("historical-price-eod/light", { symbol, from }, 60 * 60 * 6, 8000);
+  const rows: unknown[] = Array.isArray(json) ? json : isRec(json) && Array.isArray(json.historical) ? json.historical : [];
+  const points = thinPrices(
+    rows.filter(isRec).map((r) => ({ d: str(r.date, 10), p: num(r.price ?? r.close) })),
+  );
+  return points.length >= 10 ? points : null;
+}
