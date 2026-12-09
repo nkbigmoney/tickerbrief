@@ -166,7 +166,9 @@ main.wrap { min-height: calc(100vh - 64px); }
   display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 99px;
   font-size: 13px; color: var(--soft); background: rgba(var(--w),0.04); border: 1px solid var(--line-2);
 }
-.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+.pill i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green), 0 0 14px var(--green); }
+.quip { display: inline-block; transition: opacity 0.26s var(--ease), transform 0.26s var(--ease), filter 0.26s var(--ease); }
+.quip.out { opacity: 0; transform: translateY(-5px); filter: blur(3px); }
 .hero h1 {
   font-size: clamp(42px, 7.2vw, 80px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.02;
   margin: 26px 0 22px;
@@ -521,8 +523,10 @@ input[type="range"]:hover::-webkit-slider-thumb, input[type="range"]:active::-we
 @keyframes tilt-in { from { opacity: 0; transform: rotateX(18deg) translateY(40px) scale(0.96); } to { opacity: 1; transform: rotateX(0) translateY(0) scale(1); } }
 @keyframes glow-pulse { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dot-glow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.8); } }
 @media (prefers-reduced-motion: no-preference) {
   .hero > * { animation: rise 0.9s var(--ease) both; }
+  .pill i { animation: dot-glow 1.8s ease-in-out infinite; }
   .hero > *:nth-child(2) { animation-delay: 0.08s; }
   .hero > *:nth-child(3) { animation-delay: 0.16s; }
   .hero > *:nth-child(4) { animation-delay: 0.24s; }

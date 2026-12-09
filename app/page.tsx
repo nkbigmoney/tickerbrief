@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
+import { QuipPill } from "@/components/QuipPill";
 import { DEMO } from "@/lib/demo-data";
 import { buildScorecard, computeMetrics, splitHundred } from "@/lib/metrics";
+import { randomQuipIndex } from "@/lib/quips";
 
 const BAR = { cost: "#3b3f47", opex: "#a2742a", other: "#b5473b", profit: "#2fa86d" } as const;
 
@@ -17,7 +19,7 @@ export default async function Home() {
   return (
     <>
       <section className="hero">
-        <span className="pill"><i /> Financial statements, translated</span>
+        <QuipPill start={randomQuipIndex()} />
         <h1>
           What the numbers say,
           <br />
