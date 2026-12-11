@@ -1,0 +1,358 @@
+import { describe, expect, it } from "vitest";
+import { aboutFacts, hostOf, monthYear, splitDescription } from "@/lib/about";
+import { BACKUP_MAX_BYTES, backupFileName, buildBackup, describeBackup, parseBackup, type Backup } from "@/lib/backup";
+import { DEMO } from "@/lib/demo-data";
+import { buildPayouts } from "@/lib/dividends";
+import { glossary } from "@/lib/glossary";
+import { shortName } from "@/lib/metrics";
+import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
+import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
+import { buildQuiz, QUIZ_LENGTH } from "@/lib/quiz";
+import type { CompanyData, Listing, YearRow } from "@/lib/types";
+
+const B = 1e9;
+const ADVICE = /\b(sell|recommend|you should|undervalued|overvalued|bargain)\b|NaN|undefined|Infinity/i;
+
+/** A plain company to bend into shape for each test. */
+function company(years: Partial<YearRow>[], extra: Partial<CompanyData> = {}): CompanyData {
+  return {
+    symbol: "TEST", name: "Test Corp", sector: "", industry: "", price: 50, marketCap: 50 * B, currency: "USD", source: "demo",
+    years: years.map((y, i) => ({
+      year: `FY${2020 + i}`, revenue: 100 * B, grossProfit: 40 * B, operatingIncome: 20 * B, netIncome: 10 * B, eps: 1,
+      totalAssets: 200 * B, totalLiabilities: 100 * B, equity: 100 * B, totalDebt: 50 * B, cash: 10 * B,
+      currentAssets: 60 * B, currentLiabilities: 40 * B, ...y,
+    })),
+    ...extra,
+  };
+}
+
+describe("dividends and buybacks together", () => {
+  it("adds up what Apple handed back, against its profit and its share count", () => {
+    const p = buildPayouts(DEMO.AAPL)!;
+    expect(p.years).toHaveLength(5);
+    expect(p.latest).toMatchObject({ year: "FY2024", dividends: 15.23 * B, buybacks: 95 * B });
+    expect(p.latest.total).toBeCloseTo(110.23 * B, -3);
+    expect(p.ofProfit as number).toBeCloseTo(110.23 / 93.7, 9);
+    expect(p.shareChange!.since).toBe("FY2020");
+    expect(p.shareChange!.change).toBeCloseTo(15.41 / 17.53 - 1, 9);
+    expect(p.here).toContain("$110.2B back to its shareholders");
+    expect(p.here).toContain("more than its whole profit");
+    expect(p.here).toContain("down 12.1% since FY2020");
+  });
+  it("stays hidden for a company that has never bought shares back", () => {
+    expect(buildPayouts(DEMO.TSLA)).toBeNull();
+    expect(buildPayouts(company([{}, {}]))).toBeNull();
+  });
+  it("covers buybacks only, a year without any, and a loss", () => {
+    const only = buildPayouts(company([{ buybacks: 4 * B, dividendsPaid: 0, shares: 10 * B }, { buybacks: 5 * B, dividendsPaid: 0, shares: 10.5 * B }]))!;
+    expect(only.here).toContain("all of it by buying back its own shares");
+    expect(only.here).toContain("That was 50% of its profit for the year.");
+    expect(only.here).toContain("the number of shares is up 5.0% since FY2020");
+
+    const paused = buildPayouts(company([{ buybacks: 5 * B, dividendsPaid: 0 }, { buybacks: 0, dividendsPaid: 2 * B }]))!;
+    expect(paused.here).toContain("made no share buybacks in FY2021, though it paid $2.0B in dividends");
+    expect(paused.here).toContain("Its last one was in FY2020, when it spent $5.0B.");
+    expect(paused.shareChange).toBeNull();
+
+    const loss = buildPayouts(company([{ buybacks: 3 * B, dividendsPaid: 0, netIncome: -2 * B }]))!;
+    expect(loss.ofProfit).toBeNull();
+    expect(loss.here).toContain("in a year when it made a loss");
+  });
+  it("describes without advising", () => {
+    const text = [DEMO.AAPL, DEMO.MSFT, DEMO.KO].map((c) => buildPayouts(c)!.here).join(" ");
+    expect(text).not.toMatch(ADVICE);
+    expect(buildPayouts(DEMO.KO)!.here).toContain("about the same as in FY2020");
+  });
+});
+
+describe("about the company", () => {
+  it("leaves a short description whole", () => {
+    expect(splitDescription("  Makes widgets.  ")).toEqual({ lead: "Makes widgets.", rest: "" });
+  });
+  it("cuts a long one at the end of a sentence, never after an abbreviation", () => {
+    const first = "Widget Works makes fasteners, brackets and hinges for factories across North America and Europe, and services them.";
+    const second = "It sells mostly through Example Inc. Its customers are spread across forty countries and include several of the largest retailers, builders and car makers in the world, many of which have been ordering the same parts from the company for well over thirty years without ever once changing supplier.";
+    const { lead, rest } = splitDescription(`${first} ${second}`);
+    expect(lead).toBe(first);
+    expect(rest).toBe(second);
+  });
+  it("falls back to a word boundary when there is no sentence to cut at", () => {
+    const text = Array.from({ length: 90 }, (_, i) => `word${i}`).join(" ");
+    const { lead, rest } = splitDescription(text);
+    expect(lead.endsWith("…")).toBe(true);
+    expect(lead.length).toBeLessThanOrEqual(341);
+    expect(`${lead.slice(0, -1)} ${rest}`).toBe(text);
+  });
+  it("lists only the facts the profile has, in a fixed order", () => {
+    const facts = aboutFacts(DEMO.AAPL.about!);
+    expect(facts.map((f) => f.label)).toEqual(["Head office", "Employees", "On the stock market since", "Shares trade on", "Website"]);
+    expect(facts.map((f) => f.value)).toEqual(["Cupertino, California", "164,000", "December 1980", "NASDAQ", "apple.com"]);
+    expect(facts[4].href).toBe("https://www.apple.com/");
+    expect(aboutFacts({ ceo: "Sam Example" })).toEqual([{ label: "Chief executive", value: "Sam Example" }]);
+    expect(aboutFacts({})).toEqual([]);
+  });
+  it("tidies dates and web addresses", () => {
+    expect(monthYear("1980-12-12")).toBe("December 1980");
+    expect(monthYear("1980")).toBe("1980");
+    expect(hostOf("https://www.coca-colacompany.com/")).toBe("coca-colacompany.com");
+    expect(hostOf("not a link")).toBe("");
+  });
+  it("has the plain facts for every demo company", () => {
+    for (const c of Object.values(DEMO)) {
+      expect((c.about?.description ?? "").length).toBeGreaterThan(60);
+      expect(aboutFacts(c.about!).length).toBeGreaterThanOrEqual(5);
+    }
+  });
+});
+
+const pos = (symbol: string, shares: number, price: number, score: number | null, extra: Partial<Position> = {}): Position => ({
+  symbol, name: symbol, sector: "", shares, cost: null, price, score,
+  label: score === null ? "Not enough data" : score >= 70 ? "Strong" : score >= 50 ? "Moderate" : "Weak",
+  tone: "neutral", weak: [], ...extra,
+});
+const fund = (symbol: string, shares: number, price: number, extra: Partial<Position> = {}): Position => ({
+  ...positionFromListing(symbol, shares, null, { symbol, name: `${symbol} Fund`, fund: true, price, currency: "USD", dividend: null }),
+  ...extra,
+});
+const ids = (ps: Position[]) => checkPortfolio(ps).notes.map((n) => n.id);
+
+describe("funds in a portfolio", () => {
+  it("builds a holding from a fund's listing, with no score", () => {
+    const l: Listing = { symbol: "VOO", name: "Vanguard S&P 500 ETF", fund: true, price: 500, currency: "USD", dividend: 6.5 };
+    expect(positionFromListing("VOO", 2, 450, l)).toEqual({
+      symbol: "VOO", name: "Vanguard S&P 500 ETF", sector: "", shares: 2, cost: 450, price: 500,
+      score: null, label: "Fund, no score", tone: "info", weak: [], dividend: 6.5, fund: true,
+    });
+    expect(positionFromListing("TM", 1, null, { ...l, symbol: "TM", fund: false })).toMatchObject({ label: "No reports, no score", fund: false });
+  });
+  it("builds a holding from a brief, naming its two weakest measures", () => {
+    const p = positionFromBrief("KO", 10, 50, {
+      company: DEMO.KO,
+      strength: {
+        score: 64, label: "Moderate", tone: "neutral",
+        parts: [
+          { id: "growth", label: "Sales growth", points: 5, max: 20 },
+          { id: "margin", label: "Profit margin", points: 20, max: 20 },
+          { id: "de", label: "Debt load", points: 2, max: 15 },
+          { id: "current", label: "Short-term cushion", points: 3, max: 10 },
+        ],
+      },
+    });
+    expect(p).toMatchObject({ symbol: "KO", name: "The Coca-Cola Company", sector: "Consumer Staples", shares: 10, cost: 50, price: 63, score: 64, label: "Moderate", weak: ["debt load", "sales growth"] });
+    expect(p.dividend as number).toBeCloseTo(8.36 / 4.32, 9);
+    expect(p.fund).toBeUndefined();
+  });
+  it("counts a fund toward the total but leaves it out of the score", () => {
+    const c = checkPortfolio([pos("A", 10, 100, 80), fund("VOO", 18, 500, { dividend: 6 })]);
+    expect(c.total).toBe(10000);
+    expect(c.rows.map((r) => r.symbol)).toEqual(["VOO", "A"]);
+    expect(c.score).toBe(80);
+    expect(c.fundWeight).toBeCloseTo(0.9, 9);
+    expect(c.income).toBe(108);
+    expect(c.notes.map((n) => n.id)).toEqual(["best", "funds", "clear"]);
+    expect(c.notes[1].title).toBe("90% is in VOO, a fund");
+  });
+  it("does not treat a fund as one company's worth of risk", () => {
+    expect(ids([fund("VOO", 1, 500)])).toEqual(["single-fund"]);
+    expect(ids([fund("VOO", 1, 500), fund("QQQ", 1, 500)])).toEqual(["funds"]);
+    expect(ids([pos("A", 1, 100, 60)])).toContain("single");
+    // A company that is small next to the funds is not "a lot riding on one company".
+    expect(ids([fund("VOO", 18, 500), pos("A", 10, 100, 60)])).not.toContain("concentration");
+  });
+  it("mentions having few companies only when funds are not carrying most of the money", () => {
+    expect(ids([fund("VOO", 12, 500), pos("A", 10, 100, 75), pos("B", 10, 100, 75)])).not.toContain("few");
+    const mostly = [fund("VOO", 2, 500), pos("A", 20, 100, 75), pos("B", 20, 100, 75)];
+    expect(checkPortfolio(mostly).notes.find((n) => n.id === "few")!.title).toBe("You hold 2 companies and a fund");
+  });
+  it("words its notes for a fund, and never as advice", () => {
+    const c = checkPortfolio([fund("VOO", 1, 300, { cost: 500 }), fund("QQQ", 1, 300, { cost: 100 }), pos("A", 1, 300, 75)]);
+    expect(c.notes.find((n) => n.id === "down-VOO")!.detail).toMatch(/what the fund holds today/);
+    expect(c.notes.map((n) => n.id)).toEqual(expect.arrayContaining(["up-QQQ", "funds"]));
+    expect(c.notes.map((n) => `${n.title} ${n.detail}`).join(" ")).not.toMatch(ADVICE);
+  });
+  it("groups funds on their own in the sector split", () => {
+    expect(sectorOf({ sector: "", fund: true })).toEqual({ key: "__funds", label: "Funds" });
+    expect(sectorOf({ sector: "Technology" })).toEqual({ key: "Technology", label: "Technology" });
+    expect(sectorOf({ sector: "" })).toEqual({ key: "__none", label: "Not listed" });
+  });
+});
+
+describe("what if I added", () => {
+  const held = [pos("A", 10, 100, 80, { sector: "Technology", dividend: 1, cost: 50 }), pos("B", 10, 100, 40, { sector: "Energy", dividend: 0 })];
+
+  it("adds a new holding, or grows one already held, without touching the saved list", () => {
+    const more = withExtra(held, pos("A", 10, 100, 80));
+    expect(more).toHaveLength(2);
+    // Ten more at today's 100 moves the average price paid from 50 to 75.
+    expect(more[0]).toMatchObject({ symbol: "A", shares: 20, cost: 75 });
+    expect(held[0].shares).toBe(10);
+    expect(withExtra(held, pos("B", 5, 100, 40))[1]).toMatchObject({ shares: 15, cost: null });
+    expect(withExtra(held, pos("C", 1, 10, null)).map((p) => p.symbol)).toEqual(["A", "B", "C"]);
+  });
+  it("puts the portfolio before and after side by side", () => {
+    const extra = pos("C", 20, 100, 60, { sector: "Technology", dividend: 2 });
+    const w = compareCheckups(checkPortfolio(held), checkPortfolio(withExtra(held, extra)), "C", "USD");
+    const line = (id: string) => w.lines.find((l) => l.id === id)!;
+    expect(line("total")).toMatchObject({ before: "$2,000", after: "$4,000", changed: true });
+    expect(line("share")).toMatchObject({ label: "C's share of the portfolio", before: "0%", after: "50%" });
+    expect(line("largest")).toMatchObject({ before: "A at 50%", after: "C at 50%" });
+    expect(line("sector")).toMatchObject({ before: "Technology at 50%", after: "Technology at 75%" });
+    expect(line("score")).toMatchObject({ before: "60 out of 100", after: "60 out of 100", changed: false });
+    expect(line("income")).toMatchObject({ before: "$10 (0.5%)", changed: true });
+    expect(line("income").after).toMatch(/^\$50 \(1\.[23]%\)$/);
+    expect(line("count")).toMatchObject({ before: "2", after: "3" });
+  });
+  it("says what would newly stand out and what no longer would, holding by holding", () => {
+    const extra = pos("C", 20, 100, 60, { sector: "Technology", dividend: 2 });
+    const w = compareCheckups(checkPortfolio(held), checkPortfolio(withExtra(held, extra)), "C", "USD");
+    expect(w.appear.map((n) => n.title)).toEqual(["C is 50% of your portfolio", "75% sits in Technology"]);
+    expect(w.gone.map((n) => n.title)).toEqual(["A is 50% of your portfolio"]);
+    expect([...w.appear, ...w.gone].map((n) => `${n.title} ${n.detail}`).join(" ")).not.toMatch(ADVICE);
+  });
+  it("shows a fund under its own group and reports no change where there is none", () => {
+    const w = compareCheckups(checkPortfolio(held), checkPortfolio(withExtra(held, fund("VOO", 12, 500))), "VOO", "USD");
+    const line = (id: string) => w.lines.find((l) => l.id === id)!;
+    expect(line("sector").after).toBe("Funds at 75%");
+    expect(line("score").changed).toBe(false);
+    expect(line("income").after).toBe("$10 (0.5%)");
+    expect(w.appear.map((n) => n.id)).toEqual(["funds"]);
+    expect(w.gone.map((n) => n.id)).toEqual(expect.arrayContaining(["concentration", "few"]));
+  });
+});
+
+describe("backup file", () => {
+  const parts: Omit<Backup, "savedAt"> = {
+    prefs: { ...DEFAULT_PREFS, theme: "light", currency: "EUR", hide: ["charts", "pfwhatif"] },
+    holdings: [{ symbol: "AAPL", shares: 3, cost: 150, cur: "USD" }, { symbol: "VOO", shares: 1.5, cost: null, cur: "EUR" }],
+    watchlist: [{ symbol: "KO", name: "The Coca-Cola Company", price: 63, currency: "USD", score: 61, label: "Moderate", tone: "neutral", at: 1765000000000 }],
+    recent: [{ symbol: "MSFT", name: "Microsoft Corporation", at: 1765000000001 }],
+  };
+  const now = new Date("2026-12-10T12:00:00Z");
+
+  it("comes back exactly as it went out", () => {
+    const parsed = parseBackup(buildBackup(parts, now));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) expect(parsed.backup).toEqual({ savedAt: "2026-12-10T12:00:00.000Z", ...parts });
+    expect(backupFileName(now)).toBe("tickerbrief-backup-2026-12-10.json");
+  });
+  it("turns away anything that is not one of its own files", () => {
+    for (const text of ["", "not json", "[1,2]", "null", JSON.stringify({ app: "other", version: 1, holdings: parts.holdings }), JSON.stringify({ app: "tickerbrief", holdings: parts.holdings })]) {
+      expect(parseBackup(text)).toMatchObject({ ok: false });
+    }
+    expect(parseBackup(JSON.stringify({ app: "tickerbrief", version: 1 }))).toMatchObject({ ok: false, error: "That backup has nothing in it to restore." });
+    expect(parseBackup(JSON.stringify({ app: "tickerbrief", version: 99, holdings: parts.holdings }))).toMatchObject({ ok: false });
+    expect(parseBackup(`{"app":"tickerbrief","version":1,"pad":"${"x".repeat(BACKUP_MAX_BYTES)}"}`)).toMatchObject({ ok: false, error: "That file is too large to be a TickerBrief backup." });
+  });
+  it("restores only well-formed entries from a damaged or hand-edited file", () => {
+    const parsed = parseBackup(JSON.stringify({
+      app: "tickerbrief", version: 1, savedAt: "last Tuesday",
+      prefs: { theme: "pink", currency: "DOGE", name: "<script>", hide: ["charts", "nope"] },
+      holdings: [{ symbol: "aapl; DROP", shares: 1 }, { symbol: "MSFT", shares: -5 }, { symbol: "KO", shares: 2, cost: "free", cur: "dollars" }, { symbol: "KO", shares: 9 }, "junk", null],
+      watchlist: { symbol: "KO" },
+      recent: [{ symbol: "TSLA", name: 7 }, { symbol: "<img>" }],
+    }));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.backup).toEqual({
+      savedAt: null,
+      prefs: { ...DEFAULT_PREFS, hide: ["charts"] },
+      holdings: [{ symbol: "KO", shares: 2, cost: null, cur: "USD" }],
+      watchlist: [],
+      recent: [{ symbol: "TSLA", name: "TSLA", at: 0 }],
+    });
+  });
+  it("says what a backup holds before anything is replaced", () => {
+    expect(describeBackup({ savedAt: null, ...parts })).toBe("2 holdings, 1 watchlist company, 1 recently viewed company and your settings");
+    expect(describeBackup({ savedAt: null, prefs: null, holdings: parts.holdings.slice(0, 1), watchlist: [], recent: [] })).toBe("1 holding");
+    expect(describeBackup({ savedAt: null, prefs: DEFAULT_PREFS, holdings: [], watchlist: [], recent: [] })).toBe("your settings");
+  });
+});
+
+describe("quiz", () => {
+  const seeds = Array.from({ length: 80 }, (_, i) => i * 7919 + 1);
+  const rounds = seeds.map((s) => buildQuiz(s));
+  const all = rounds.flat();
+
+  it("builds the same round from the same seed, and different rounds from different seeds", () => {
+    expect(buildQuiz(42)).toEqual(buildQuiz(42));
+    expect(new Set(rounds.map((r) => r.map((q) => q.id).join(","))).size).toBeGreaterThan(60);
+  });
+  it("mixes company figures, vocabulary, sums and one idea in every round", () => {
+    for (const round of rounds) {
+      expect(round).toHaveLength(QUIZ_LENGTH);
+      expect(new Set(round.map((q) => q.id)).size).toBe(QUIZ_LENGTH);
+      expect(round.map((q) => q.kind).sort()).toEqual(["company", "company", "company", "idea", "sum", "sum", "term", "term"]);
+    }
+  });
+  it("gives every question one right answer among two to four different options", () => {
+    for (const q of all) {
+      expect(q.options.length).toBeGreaterThanOrEqual(2);
+      expect(q.options.length).toBeLessThanOrEqual(4);
+      expect(new Set(q.options).size).toBe(q.options.length);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBeLessThan(q.options.length);
+      expect(`${q.prompt} ${q.options.join(" ")} ${q.why}`).not.toMatch(/NaN|undefined|Infinity|\bnull\b|\d\.\d{5}/);
+    }
+  });
+  it("has the demo companies' facts right", () => {
+    const answerTo = (id: string) => {
+      const q = all.find((x) => x.id === id)!;
+      return q.options[q.answer];
+    };
+    expect(answerTo("co-nodividend")).toBe("Tesla");
+    expect(answerTo("co-buybacks")).toBe("Apple");
+    expect(answerTo("co-sharecount")).toBe("Apple");
+    const last = (symbol: string) => DEMO[symbol].years[DEMO[symbol].years.length - 1];
+    const margin = (symbol: string) => last(symbol).netIncome / last(symbol).revenue;
+    const pairs = all.filter((q) => q.id.startsWith("co-margin-") || q.id.startsWith("co-profit-"));
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const q of pairs) {
+      const [, kind, one, two] = q.id.split("-");
+      const value = (symbol: string) => (kind === "margin" ? margin(symbol) : last(symbol).netIncome);
+      const winner = value(one) > value(two) ? one : two;
+      expect(q.options[q.answer]).toBe(shortName(DEMO[winner].name));
+      expect(q.options).toHaveLength(2);
+    }
+  });
+  it("gets its own sums right", () => {
+    const pe = all.find((q) => q.id === "sum-pe")!;
+    const [, earns, costs] = pe.prompt.match(/earns \$(\d+) of profit per share in a year, and one share costs \$(\d+)/)!;
+    expect(pe.options[pe.answer]).toBe(`${Number(costs) / Number(earns)}×`);
+    const split = all.find((q) => q.id === "sum-split")!;
+    const [, n, price, k] = split.prompt.match(/own (\d+) shares priced at \$(\d+) each\. The company does a (\d+)-for-1/)!;
+    expect(split.options[split.answer]).toBe(`${Number(n) * Number(k)} shares at $${Number(price) / Number(k)} each`);
+    const recover = all.find((q) => q.id === "sum-recover")!;
+    const [, low] = recover.prompt.match(/from \$100 to \$(\d+)/)!;
+    expect(recover.options[recover.answer]).toBe(`${Math.round((100 / Number(low) - 1) * 100)}%`);
+  });
+  it("never gives a vocabulary answer away in its own description", () => {
+    for (const q of all.filter((x) => x.kind === "term")) {
+      const term = q.options[q.answer].toLowerCase();
+      const description = q.prompt.slice(q.prompt.indexOf("“")).toLowerCase();
+      for (const word of term.split(/[^a-z0-9]+/).filter((w) => w.length >= 4)) expect(description).not.toContain(word);
+    }
+  });
+  it("links every explanation to a real glossary entry", () => {
+    const known = new Set(glossary().map((e) => e.id));
+    for (const q of all) expect(known.has((q.link?.href ?? "").replace("/glossary#", ""))).toBe(true);
+  });
+  it("never words anything as advice to trade", () => {
+    const text = all.map((q) => `${q.prompt} ${q.options.join(" ")} ${q.why}`).join(" ");
+    // "Buy strength" is the name of the app's own score, and "buyback" is what companies do with their own shares.
+    expect(text.replace(/buybacks?|buy strength/gi, "")).not.toMatch(/\b(buy|sell|purchase|recommend|invest in|should you|undervalued|overvalued|bargain)\b/i);
+  });
+});
+
+describe("settings switches for the new sections", () => {
+  it("has one for each, under a page that exists", () => {
+    const ids = SECTIONS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["about", "ride", "pehist", "cmpchart", "pfwhatif"]));
+    const pages: string[] = SECTION_GROUPS.map((g) => g.where);
+    for (const s of SECTIONS) expect(pages).toContain(s.where);
+    expect(SECTIONS.find((s) => s.id === "dividends")!.label).toBe("Dividends and buybacks");
+  });
+  it("remembers them when switched off", () => {
+    expect(parsePrefs(JSON.stringify({ hide: ["pfwhatif", "about", "cmpchart", "nope"] })).hide).toEqual(["about", "cmpchart", "pfwhatif"]);
+  });
+});

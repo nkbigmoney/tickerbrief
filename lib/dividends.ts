@@ -1,4 +1,4 @@
-import { fmtPct, fmtPrice } from "./format";
+import { fmtMoney, fmtPct, fmtPrice } from "./format";
 import { shortName } from "./metrics";
 import type { CompanyData, Tone, YearRow } from "./types";
 
@@ -114,4 +114,68 @@ export function buildDividends(c: CompanyData): DividendView | null {
         : "Is the dividend growing faster or slower than the company's profit?";
 
   return { pays: true, years, latest, yield: yld, payout, growth, raises, grade, tone, here: parts.join(" "), ask };
+}
+
+export type PayoutYear = { year: string; dividends: number; buybacks: number };
+
+export type PayoutView = {
+  /** Oldest first; only years that have a cash flow statement. */
+  years: PayoutYear[];
+  latest: PayoutYear & { total: number };
+  /** The latest year's total as a share of that year's profit. Null when there was no profit. */
+  ofProfit: number | null;
+  /** How the number of shares moved across the years shown, e.g. -0.12 for 12% fewer. Null when unknown. */
+  shareChange: { since: string; change: number } | null;
+  here: string;
+};
+
+/**
+ * Cash handed back to shareholders: dividends plus money spent buying back the company's own shares.
+ * Returns null when the company bought nothing back in any year, since the dividend view already covers that.
+ */
+export function buildPayouts(c: CompanyData): PayoutView | null {
+  const rows = c.years.filter((y) => y.buybacks !== undefined && Number.isFinite(y.buybacks));
+  if (!rows.length || rows.every((y) => !(y.buybacks as number > 0))) return null;
+  const years: PayoutYear[] = rows.map((y) => ({ year: y.year, dividends: y.dividendsPaid ?? 0, buybacks: y.buybacks as number }));
+  const lastRow = rows[rows.length - 1];
+  const last = years[years.length - 1];
+  const latest = { ...last, total: last.dividends + last.buybacks };
+  const who = shortName(c.name);
+  const money = (n: number) => fmtMoney(n, c.currency);
+  const ofProfit = lastRow.netIncome > 0 && latest.total > 0 ? latest.total / lastRow.netIncome : null;
+
+  const counted = c.years.filter((y) => y.shares !== undefined && y.shares > 0);
+  const a = counted[0];
+  const b = counted[counted.length - 1];
+  const shareChange = a && b && a !== b ? { since: a.year, change: (b.shares as number) / (a.shares as number) - 1 } : null;
+
+  const parts: string[] = [];
+  if (latest.buybacks > 0 && latest.dividends > 0) {
+    parts.push(`In ${latest.year} ${who} handed ${money(latest.total)} back to its shareholders: ${money(latest.dividends)} as dividends and ${money(latest.buybacks)} spent buying back its own shares.`);
+  } else if (latest.buybacks > 0) {
+    parts.push(`In ${latest.year} ${who} handed ${money(latest.total)} back to its shareholders, all of it by buying back its own shares.`);
+  } else {
+    const before = [...years].reverse().find((y) => y.buybacks > 0) as PayoutYear;
+    parts.push(`${who} made no share buybacks in ${latest.year}${latest.dividends > 0 ? `, though it paid ${money(latest.dividends)} in dividends` : ""}. Its last one was in ${before.year}, when it spent ${money(before.buybacks)}.`);
+  }
+  if (ofProfit !== null) {
+    parts.push(
+      ofProfit > 1
+        ? `That was more than its whole profit for the year (${fmtPct(ofProfit, 0)}), so part of it came from savings or borrowing.`
+        : `That was ${fmtPct(ofProfit, 0)} of its profit for the year.`,
+    );
+  } else if (latest.total > 0 && lastRow.netIncome <= 0) {
+    parts.push("It did this in a year when it made a loss.");
+  }
+  if (shareChange) {
+    const pct = fmtPct(Math.abs(shareChange.change));
+    parts.push(
+      shareChange.change <= -0.01
+        ? `Buying back shares leaves fewer of them, so each one left owns a slightly bigger slice of the company. The number of shares is down ${pct} since ${shareChange.since}.`
+        : shareChange.change >= 0.01
+          ? `Even so, the number of shares is up ${pct} since ${shareChange.since}, because new shares were handed out as well, often as staff pay.`
+          : `The number of shares is about the same as in ${shareChange.since}, so the buybacks roughly cancelled out new shares handed out, often as staff pay.`,
+    );
+  }
+  return { years, latest, ofProfit, shareChange, here: parts.join(" ") };
 }

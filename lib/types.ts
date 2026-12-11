@@ -20,6 +20,41 @@ export type YearRow = {
   shares?: number;
   /** Dividends paid to shareholders during the year, as a positive number. Missing without a cash flow statement. */
   dividendsPaid?: number;
+  /** Money spent buying back the company's own shares during the year, as a positive number. Missing without a cash flow statement. */
+  buybacks?: number;
+  /** The day the financial year ended, as YYYY-MM-DD. Missing in demo data. */
+  ended?: string;
+};
+
+/** A few plain facts about the company, from its listing profile. Every field is optional. */
+export type About = {
+  /** What the company does, in the data provider's words. */
+  description?: string;
+  ceo?: string;
+  employees?: number;
+  /** City and region or country of the head office. */
+  hq?: string;
+  /** Address of the company's own website, always http or https. */
+  website?: string;
+  /** The day its shares first traded, as YYYY-MM-DD. */
+  listed?: string;
+  /** The stock exchange its shares trade on. */
+  exchange?: string;
+};
+
+/**
+ * Something with a share price but no annual statements to grade: a fund, most often.
+ * Enough to count it in a portfolio.
+ */
+export type Listing = {
+  symbol: string;
+  name: string;
+  /** True for exchange-traded and mutual funds. */
+  fund: boolean;
+  price: number;
+  currency: string;
+  /** Yearly payout per share as the provider reports it. Null when it does not say. */
+  dividend: number | null;
 };
 
 export type CompanyData = {
@@ -37,6 +72,7 @@ export type CompanyData = {
   convertedFrom?: string;
   source: "live" | "demo";
   note?: string;
+  about?: About;
   /** Oldest first. */
   years: YearRow[];
 };

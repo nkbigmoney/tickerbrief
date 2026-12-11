@@ -35,6 +35,10 @@ export default async function Dashboard() {
           ))}
         </div>
         <Watchlist />
+        <p className="kbd-hint dash-learn">
+          Still learning the words? Look one up in the <Link href="/glossary">glossary</Link>, or test yourself with the{" "}
+          <Link href="/quiz">quiz</Link>.
+        </p>
         <p className="status">
           {live ? (
             <>Live data is on. Statements come from Financial Modeling Prep and are cached for six hours.</>

@@ -12,21 +12,25 @@ export const HOLDINGS_MAX = 20;
 
 const isAmount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1e12;
 
+/** Keeps only well-formed holdings, one per ticker. Used for anything read from storage or from a backup file. */
+export function cleanHoldings(raw: unknown): Holding[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Holding[] = [];
+  for (const v of raw) {
+    if (typeof v !== "object" || v === null) continue;
+    const r = v as Record<string, unknown>;
+    if (typeof r.symbol !== "string" || !SYMBOL.test(r.symbol) || seen.has(r.symbol) || !isAmount(r.shares)) continue;
+    seen.add(r.symbol);
+    out.push({ symbol: r.symbol, shares: r.shares, cost: isAmount(r.cost) ? r.cost : null, cur: typeof r.cur === "string" && /^[A-Z]{3}$/.test(r.cur) ? r.cur : "USD" });
+  }
+  return out.slice(0, HOLDINGS_MAX);
+}
+
 /** The portfolio lives in this browser's local storage; holdings are never sent to or stored on the server. */
 export function readHoldings(): Holding[] {
   try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    const seen = new Set<string>();
-    const out: Holding[] = [];
-    for (const v of raw) {
-      if (typeof v !== "object" || v === null) continue;
-      const r = v as Record<string, unknown>;
-      if (typeof r.symbol !== "string" || !SYMBOL.test(r.symbol) || seen.has(r.symbol) || !isAmount(r.shares)) continue;
-      seen.add(r.symbol);
-      out.push({ symbol: r.symbol, shares: r.shares, cost: isAmount(r.cost) ? r.cost : null, cur: typeof r.cur === "string" && /^[A-Z]{3}$/.test(r.cur) ? r.cur : "USD" });
-    }
-    return out.slice(0, HOLDINGS_MAX);
+    return cleanHoldings(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"));
   } catch {
     return [];
   }

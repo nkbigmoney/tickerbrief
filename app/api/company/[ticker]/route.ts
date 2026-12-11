@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ ticker: string
   const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
   if (!result.ok) {
     if (result.retryAfterSec) headers["Retry-After"] = String(result.retryAfterSec);
-    return NextResponse.json({ error: result.message }, { status: result.status, headers });
+    return NextResponse.json({ error: result.message, ...(result.listing ? { listing: result.listing } : {}) }, { status: result.status, headers });
   }
   return NextResponse.json(result.data, { headers });
 }

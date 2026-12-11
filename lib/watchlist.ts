@@ -39,20 +39,24 @@ function clean(v: unknown): WatchItem | null {
   };
 }
 
+/** Keeps only well-formed entries, one per ticker. Used for anything read from storage or from a backup file. */
+export function cleanWatchlist(raw: unknown): WatchItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: WatchItem[] = [];
+  for (const v of raw) {
+    const item = clean(v);
+    if (!item || seen.has(item.symbol)) continue;
+    seen.add(item.symbol);
+    out.push(item);
+  }
+  return out.slice(0, WATCH_MAX);
+}
+
 /** The watchlist lives in this browser's local storage; nothing is sent to the server. */
 export function readWatchlist(): WatchItem[] {
   try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    const seen = new Set<string>();
-    const out: WatchItem[] = [];
-    for (const v of raw) {
-      const item = clean(v);
-      if (!item || seen.has(item.symbol)) continue;
-      seen.add(item.symbol);
-      out.push(item);
-    }
-    return out.slice(0, WATCH_MAX);
+    return cleanWatchlist(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"));
   } catch {
     return [];
   }

@@ -29,10 +29,16 @@ export default async function PortfolioPage({ searchParams }: Props) {
         <h1>Your portfolio</h1>
         <p className="source">
           Enter what you own to see what it is worth, how strong each holding looks, and what stands out across the whole
-          lot.
+          lot. Funds such as VOO or QQQ count too.
         </p>
       </header>
-      <Portfolio initialTicker={initialTicker} showCharts={!prefs.hide.includes("pfcharts")} currency={prefs.currency} rates={rates} />
+      <Portfolio
+        initialTicker={initialTicker}
+        showCharts={!prefs.hide.includes("pfcharts")}
+        showWhatIf={!prefs.hide.includes("pfwhatif")}
+        currency={prefs.currency}
+        rates={rates}
+      />
       <Disclaimer />
     </>
   );

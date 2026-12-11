@@ -3,21 +3,25 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { currencySymbol, fmtPct, fmtPrice } from "@/lib/format";
-import { inRange, priceChange, type PricePoint, type PriceRange } from "@/lib/prices";
+import { dayMs, inRange, monthTicks, priceChange, type PricePoint, type PriceRange } from "@/lib/prices";
 
 const axis = { fontSize: 12, fill: "var(--muted)", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const month = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(2, 4)}`;
+const month = (t: number) => {
+  const d = new Date(t);
+  return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
+};
 const long = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 
 type TipProps = { active?: boolean; payload?: readonly { payload?: { d: string; p: number } }[] };
 
-/** Share price over one or five years. `factor` converts from the trading currency into the display currency. */
-export function PriceChart({ points, currency, factor = 1, name }: { points: PricePoint[]; currency: string; factor?: number; name: string }) {
+/** Share price over one or five years. `points` are already in the display currency. */
+export function PriceChart({ points, currency, name }: { points: PricePoint[]; currency: string; name: string }) {
   const [range, setRange] = useState<PriceRange>("1y");
   const sym = currencySymbol(currency);
-  const all = useMemo(() => points.map((x) => ({ d: x.d, p: +(x.p * factor).toFixed(4) })), [points, factor]);
-  const data = useMemo(() => inRange(all, range), [all, range]);
+  // Older prices are weekly and recent ones daily, so the axis runs on time, not on the number of points.
+  const data = useMemo(() => inRange(points, range).map((x) => ({ ...x, t: dayMs(x.d) })), [points, range]);
+  const ticks = data.length > 1 ? monthTicks(data[0].d, data[data.length - 1].d) : [];
   const change = priceChange(data);
   const years = data.length ? (Date.parse(data[data.length - 1].d) - Date.parse(data[0].d)) / (365.25 * 86_400_000) : 0;
   const span = range === "1y" ? "the last year" : years >= 4.5 ? "the last five years" : `the last ${Math.max(1, Math.round(years))} years`;
@@ -65,7 +69,7 @@ export function PriceChart({ points, currency, factor = 1, name }: { points: Pri
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--line)" vertical={false} />
-          <XAxis dataKey="d" tick={axis} tickLine={false} axisLine={{ stroke: "var(--line-2)" }} tickFormatter={month} minTickGap={48} />
+          <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} ticks={ticks} tick={axis} tickLine={false} axisLine={{ stroke: "var(--line-2)" }} tickFormatter={(t) => month(Number(t))} minTickGap={24} />
           <YAxis
             tick={axis} tickLine={false} axisLine={false} width={64} domain={["auto", "auto"]}
             tickFormatter={(v) => `${sym}${Number(v) >= 1000 ? Math.round(Number(v)).toLocaleString("en-US") : Number(v).toFixed(Number(v) < 10 ? 2 : 0)}`}

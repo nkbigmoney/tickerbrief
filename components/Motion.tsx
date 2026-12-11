@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief, .strength, .cmp";
+const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief, .strength, .cmp, .about, .ride-tiles > *, .quiz-card";
 const COUNTERS = ".card .val";
 
 function countUp(el: HTMLElement) {
@@ -28,7 +28,7 @@ export function Motion() {
   const pathname = usePathname();
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const els = Array.from(document.querySelectorAll<HTMLElement>(TARGETS));
+    const seen = new WeakSet<Element>();
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -42,14 +42,23 @@ export function Motion() {
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
     );
-    els.forEach((el) => {
-      const i = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
-      el.style.setProperty("--d", `${Math.min(i, 8) * 70}ms`);
-      el.classList.add("reveal");
-      io.observe(el);
-    });
+    const register = (root: ParentNode) => {
+      root.querySelectorAll<HTMLElement>(TARGETS).forEach((el) => {
+        if (seen.has(el)) return;
+        seen.add(el);
+        const i = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
+        el.style.setProperty("--d", `${Math.min(i, 8) * 70}ms`);
+        el.classList.add("reveal");
+        io.observe(el);
+      });
+    };
+    register(document);
+    // Pages with a loading screen swap their real content in after this runs, so keep watching for it.
+    const main = document.querySelector("main");
+    const mo = main ? new MutationObserver(() => register(main)) : null;
+    if (main && mo) mo.observe(main, { childList: true, subtree: true });
     const t = window.setTimeout(() => document.querySelectorAll<HTMLElement>(".mini-val").forEach(countUp), 700);
-    return () => { io.disconnect(); window.clearTimeout(t); };
+    return () => { io.disconnect(); mo?.disconnect(); window.clearTimeout(t); };
   }, [pathname]);
   return null;
 }

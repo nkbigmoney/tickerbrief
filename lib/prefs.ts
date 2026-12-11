@@ -22,24 +22,30 @@ export const CURRENCIES = [
 
 export const SECTIONS = [
   { id: "brief", where: "company", label: "The brief", hint: "the short written summary" },
+  { id: "about", where: "company", label: "About the company", hint: "what it does, where it is based, who runs it" },
   { id: "changes", where: "company", label: "What changed this year", hint: "this year's report against last year's" },
   { id: "peers", where: "company", label: "Similar companies", hint: "competitors to open or compare" },
   { id: "strength", where: "company", label: "Buy strength", hint: "the score out of 100" },
   { id: "scorecard", where: "company", label: "Scorecard", hint: "the six graded measures" },
   { id: "flags", where: "company", label: "Warning signs", hint: "easy-to-miss patterns in the reports" },
   { id: "price", where: "company", label: "Share price chart", hint: "one and five years, with live data" },
+  { id: "ride", where: "company", label: "Ups and downs", hint: "biggest fall, time to recover, and what 1,000 became" },
+  { id: "pehist", where: "company", label: "P/E through the years", hint: "price compared with profit at each year-end" },
   { id: "cash", where: "company", label: "Profit vs cash", hint: "how much of the profit came in as cash" },
-  { id: "dividends", where: "company", label: "Dividends", hint: "what it pays shareholders each year" },
+  { id: "dividends", where: "company", label: "Dividends and buybacks", hint: "the cash it hands back to shareholders" },
   { id: "hundred", where: "company", label: "Where the sales money went", hint: "the coloured bar" },
   { id: "charts", where: "company", label: "Charts", hint: "five years of sales, margins and balance sheet" },
   { id: "whatif", where: "company", label: "What if?", hint: "the sliders" },
   { id: "recent", where: "search", label: "Recently viewed", hint: "your last few companies, shown when you click the search bar" },
+  { id: "cmpchart", where: "compare", label: "Share prices on one chart", hint: "every company starting from the same point, with live data" },
   { id: "pfcharts", where: "portfolio", label: "Portfolio pie charts", hint: "your money split by company and by sector" },
+  { id: "pfwhatif", where: "portfolio", label: "What if I added…", hint: "try a company and see how your mix would change" },
 ] as const;
 
 export const SECTION_GROUPS = [
   { where: "company", title: "Company page" },
   { where: "search", title: "Search bar" },
+  { where: "compare", title: "Compare page" },
   { where: "portfolio", title: "Portfolio" },
 ] as const;
 

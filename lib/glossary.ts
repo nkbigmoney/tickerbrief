@@ -41,6 +41,10 @@ const ENTRIES: GlossaryEntry[] = [
   { id: "fiscal-year", term: "Fiscal year", also: "FY", plain: "The twelve months a company uses for its annual report. It does not always match the calendar year: Apple's ends in late September.", url: `${W}Fiscal_year` },
   { id: "ticker", term: "Ticker symbol", also: "Ticker", plain: "The short code a company's shares trade under, like AAPL for Apple or KO for Coca-Cola.", url: `${W}Ticker_symbol` },
   { id: "sector", term: "Sector", plain: "A broad group of businesses that do similar things, such as technology or consumer staples. Companies in one sector often rise and fall together.", url: `${W}Economic_sector` },
+  { id: "drawdown", term: "Drawdown", also: "Biggest fall", plain: "How far a share price fell from a high point to the lowest point that followed, before it got back to that high. A 30% drawdown turned $100 into $70 along the way.", url: `${W}Drawdown_(economics)` },
+  { id: "range", term: "52-week range", also: "This year's range", plain: "The lowest and the highest price a share has traded at over the past year." },
+  { id: "stock-split", term: "Stock split", plain: "When a company swaps each share for several new ones. The price per share drops to match, and nothing about the company or what a shareholder owns changes. A 4-for-1 split turns one $400 share into four $100 shares.", url: `${W}Stock_split` },
+  { id: "fund", term: "Fund", also: "ETF, index fund", plain: "A basket holding shares in many companies at once, traded as a single share. It has no sales or profit of its own, so TickerBrief counts it in a portfolio but cannot grade it.", url: `${W}Exchange-traded_fund` },
   { id: "strength", term: "Buy strength", plain: "TickerBrief's own score out of 100. It rolls six measures together: 80 points for how healthy the business looks and 20 for the share price compared with profit. A summary of past results, not a forecast or a recommendation." },
 ];
 

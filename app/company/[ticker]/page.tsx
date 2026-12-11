@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { About } from "@/components/About";
 import { BuyStrength } from "@/components/BuyStrength";
 import { CashFlow } from "@/components/CashFlow";
 import { Changes } from "@/components/Changes";
 import { Dividends } from "@/components/Dividends";
 import { Flags } from "@/components/Flags";
+import { Payouts } from "@/components/Payouts";
+import { PeHistory } from "@/components/PeHistory";
 import { PriceChart } from "@/components/PriceChart";
+import { Ride } from "@/components/Ride";
 import { ShareButton } from "@/components/ShareButton";
 import { RecordVisit } from "@/components/RecordVisit";
 import { Charts } from "@/components/Charts";
@@ -18,9 +22,11 @@ import { WhatIf } from "@/components/WhatIf";
 import { buildCash } from "@/lib/cash";
 import { buildChanges } from "@/lib/changes";
 import { getPeers, getPriceHistory } from "@/lib/company";
-import { buildDividends } from "@/lib/dividends";
+import { buildDividends, buildPayouts } from "@/lib/dividends";
 import { buildFlags } from "@/lib/flags";
+import { buildPeHistory } from "@/lib/pehistory";
 import { compareHref } from "@/lib/peers";
+import { biggestFall, growthSince, yearRange } from "@/lib/prices";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
@@ -39,6 +45,25 @@ export default async function CompanyPage({ params }: Params) {
   const result = await guardedLookup((await params).ticker);
   if (!result.ok) {
     if (result.status === 401) redirect("/signin");
+    const l = result.listing;
+    if (l) {
+      return (
+        <section className="errbox">
+          <span className="kicker">{l.fund ? "Fund" : "No annual reports"} · {l.symbol}</span>
+          <h1>{l.fund ? `${l.name} is a fund, so there is no brief.` : `There are no annual reports to read for ${l.name}.`}</h1>
+          <p>
+            {l.fund
+              ? "A fund holds shares in many companies at once. It has no sales, profit or debt of its own for TickerBrief to grade."
+              : "The data plan this site runs on has no income statement or balance sheet for it, so nothing can be graded."}{" "}
+            Its latest price is <b>{fmtPrice(l.price, l.currency)}</b>, and it still counts toward the totals in your portfolio.
+          </p>
+          <div className="co-actions">
+            <Link className="btn" href={`/portfolio?add=${encodeURIComponent(l.symbol)}`}>Add to portfolio</Link>
+            <Link className="btn ghost" href="/dashboard">Back to the dashboard</Link>
+          </div>
+        </section>
+      );
+    }
     return (
       <section className="errbox">
         <span className="kicker">{result.status === 429 ? "Slow down" : result.status === 400 ? "Check the ticker" : "No brief available"}</span>
@@ -59,11 +84,17 @@ export default async function CompanyPage({ params }: Params) {
   const changes = buildChanges(c);
   const flags = buildFlags(c);
   const dividends = buildDividends(c);
+  const payouts = buildPayouts(c);
   // Both are optional extras: they come back empty in demo mode or if the provider has no data.
-  const [peers, prices] = await Promise.all([
+  // One price history feeds the chart, the ups and downs and the P/E history.
+  const [peers, history] = await Promise.all([
     show("peers") ? getPeers(c.symbol) : Promise.resolve([]),
-    show("price") ? getPriceHistory(c.symbol) : Promise.resolve(null),
+    show("price") || show("ride") || show("pehist") ? getPriceHistory(c.symbol) : Promise.resolve(null),
   ]);
+  // In the display currency, like every other figure on the page.
+  const prices = history ? history.map((x) => ({ d: x.d, p: x.p * priceFactor })) : null;
+  const ride = prices && show("ride") ? { fall: biggestFall(prices), range: yearRange(prices), growth: growthSince(prices) } : null;
+  const peHistory = prices && show("pehist") ? buildPeHistory(c, prices, m.pe) : null;
   const nothingShown = SECTIONS.filter((s) => s.where === "company").every((s) => prefs.hide.includes(s.id));
 
   return (
@@ -121,6 +152,16 @@ export default async function CompanyPage({ params }: Params) {
         </section>
       ) : null}
 
+      {show("about") && c.about ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>About {short}</h2>
+            <p>What the company does, and a few facts about it.</p>
+          </div>
+          <About about={c.about} live={c.source === "live"} />
+        </section>
+      ) : null}
+
       {show("changes") && changes ? (
         <section className="sec">
           <div className="sec-head">
@@ -167,7 +208,27 @@ export default async function CompanyPage({ params }: Params) {
             <h2>Share price</h2>
             <p>What the market has paid for one share, day by day. Hover or tap the line for a date.</p>
           </div>
-          <PriceChart points={prices} currency={c.currency} factor={priceFactor} name={short} />
+          <PriceChart points={prices} currency={c.currency} name={short} />
+        </section>
+      ) : null}
+
+      {ride && (ride.fall || ride.range || ride.growth) ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Ups and downs</h2>
+            <p>How rough the ride has been for someone holding the shares over the last few years.</p>
+          </div>
+          <Ride view={ride} currency={c.currency} name={short} pays={!!dividends?.pays} converted={priceFactor !== 1} />
+        </section>
+      ) : null}
+
+      {peHistory ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>Price compared with profit, through the years</h2>
+            <p>The P/E from the scorecard, worked out at the end of each financial year and again today.</p>
+          </div>
+          <PeHistory view={peHistory} currency={c.currency} />
         </section>
       ) : null}
 
@@ -181,13 +242,18 @@ export default async function CompanyPage({ params }: Params) {
         </section>
       ) : null}
 
-      {show("dividends") && dividends ? (
+      {show("dividends") && (dividends || payouts) ? (
         <section className="sec">
           <div className="sec-head">
-            <h2>Dividends</h2>
-            <p>Cash the company pays its shareholders each year, worked out from its cash flow statement.</p>
+            <h2>{payouts ? "Dividends and buybacks" : "Dividends"}</h2>
+            <p>
+              {payouts
+                ? "The two ways a company hands cash to its shareholders: paying it out, or buying back its own shares. Worked out from its cash flow statement."
+                : "Cash the company pays its shareholders each year, worked out from its cash flow statement."}
+            </p>
           </div>
-          <Dividends view={dividends} currency={c.currency} />
+          {dividends ? <Dividends view={dividends} currency={c.currency} /> : null}
+          {payouts ? <Payouts view={payouts} currency={c.currency} /> : null}
         </section>
       ) : null}
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Glossary } from "@/components/Glossary";
 import { glossary } from "@/lib/glossary";
@@ -15,7 +16,10 @@ export default function GlossaryPage() {
       <header className="co-head">
         <span className="kicker">Glossary</span>
         <h1>The words, in plain English</h1>
-        <p className="source">Every term TickerBrief uses, what it means, and where to read more. {entries.length} terms.</p>
+        <p className="source">
+          Every term TickerBrief uses, what it means, and where to read more. {entries.length} terms. Think you know them?{" "}
+          <Link href="/quiz">Take the quiz</Link>.
+        </p>
       </header>
       <Glossary entries={entries} />
       <Disclaimer />

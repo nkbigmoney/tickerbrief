@@ -13,19 +13,28 @@ Financial statements and earnings, made simple.
 
 - **Scorecard.** Sales growth, profit margin, P/E, debt-to-equity, short-term cushion (current ratio) and return on equity. Each card has the number, a grade, a sentence about this company, and a question worth asking next.
 - **Buy strength.** One score out of 100 that rolls the six scorecard measures together at today's share price, with the points each measure contributed.
-- **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, with the strongest figure in each row marked.
+- **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, dividend yield, cash for each 1 of profit and the number of warning signs, with the strongest figure in each row marked. One chart shows every company's share price from the same starting point, as a percentage change over one or five years (live data only).
 - **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
-- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, pie charts of where the money sits by company and by sector, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Stored in the browser; only tickers are sent to the server.
-- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, portfolio charts). Saved in a browser cookie.
+- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, pie charts of where the money sits by company and by sector, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Funds such as VOO or QQQ count toward the totals at their latest price, marked as a fund with no score. Stored in the browser; only tickers are sent to the server.
+- **What if I added…** In the portfolio, type a ticker and an amount of money to see how the total, the mix, the overall score and the yearly dividends would shift, and which notes would appear or go away. It is arithmetic on your own numbers; nothing is saved.
+- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, the compare chart, portfolio charts and what-if). Saved in a browser cookie.
+- **Back up and move devices.** Settings can download the watchlist, portfolio, recently viewed list and settings as one small file, and load that file in another browser. The file goes from the browser to your own device and back; nothing is uploaded.
+- **Install on your phone.** A web app manifest and icons let phones and computers add TickerBrief to the home screen and open it full-screen. There is no offline mode: numbers always come fresh from the server.
 - **Search by name.** Type "coca cola" or "KO". Common companies are matched from a built-in list; others are looked up with the data provider. Clicking the empty search bar shows recently viewed companies.
 - **Profit vs cash.** Compares each year's profit with the cash that actually came in from running the business, and shows free cash flow (cash left after spending on equipment and buildings).
 - **What changed this year.** The latest annual report next to the one before: sales, profit, margin, debt, cash, share count and dividend, each with the change.
 - **Warning signs.** Flags for patterns that are easy to miss: more shares every year, margins falling three years running, debt growing faster than sales, profit not turning into cash, losses, shrinking sales, owing more than it owns, and dividends bigger than profit.
-- **Dividends.** What the company paid per share each year, as a share of today's price and of its profit, and whether it has been growing. Worked out from the cash flow statement, so it costs no extra requests.
+- **Dividends and buybacks.** What the company paid per share each year, as a share of today's price and of its profit, and whether it has been growing. Next to it, what the company spent taking its own shares off the market, and the two together as a share of profit. Worked out from the cash flow statement, so it costs no extra requests.
+- **About the company.** What it does, where it is based, who runs it, how many people work there, its website and when its shares first traded, from the listing profile the brief already fetches.
 - **Share price chart.** One and five years of daily closing prices (live data only).
+- **Ups and downs.** The biggest fall in the price history and how long it took to get back, where today's price sits between the year's low and high, and what 1,000 put in at the start would be worth now (live data only).
+- **Price compared with profit, through the years.** The P/E at each financial year-end next to today's, described and never judged (live data only).
 - **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
 - **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
 - **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
+- **Quiz.** Eight questions a round: some built from the sample companies' real annual-report figures, some on the vocabulary, some small sums. Each answer comes with the reasoning. Public, and nothing is saved.
+- **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
+- **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
 - **Broker import.** Load the positions CSV that Fidelity, Schwab, Vanguard, E*TRADE and most brokers export. The file is read in the browser and never uploaded.
 - **Dividend income.** The portfolio adds up what your holdings pay each year at the latest rate.
@@ -76,7 +85,7 @@ Turn on at least one sign-in method, or nobody can get in.
 2. Put it in `.env.local` (and later in Vercel) as `FMP_API_KEY=your_key`.
 3. Restart the app. The dashboard will say "Live data is on".
 
-The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. The share price chart costs one request per company (cached six hours), and "similar companies" one per company outside the built-in groups (cached a day). Both can be switched off in Settings. Public share pages are limited to 20 a minute per visitor so strangers cannot use up the quota. If the limit is hit, the four demo companies keep working.
+The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. The profile is asked for first, so a fund or a mistyped ticker costs one request, not four. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. The price history costs one request per company (cached six hours) and is shared by the share price chart, "ups and downs", the P/E history and the Compare chart. "Similar companies" costs one per company outside the built-in groups (cached a day). All of these can be switched off in Settings. Public share pages are limited to 20 a minute per visitor so strangers cannot use up the quota. If the limit is hit, the four demo companies keep working.
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
@@ -122,6 +131,13 @@ Honest limits:
 - The CSP allows inline scripts because Next.js needs them without a per-request nonce. It still blocks third-party scripts, framing and outside connections.
 - Guest mode is a convenience, not an identity check. Anyone with the link can use it.
 
+## Per-share figures
+
+Earnings per share, dividends per share and the P/E only make sense if every year counts shares the same way as today's share price does. `lib/shares.ts` checks that before anything else uses the numbers:
+
+- If the share count implied by today's price and market value is far from the count in the latest report, every year is rescaled to today's quoted share. This covers US-listed shares of foreign companies (one listed share can stand for several ordinary ones), companies with two share classes, and a split since the latest report.
+- If the count jumps from one year to the next by a standard split ratio and the balance sheet shows no matching money raised or spent, the earlier years are restated for the split. A real share issue or buyback changes the balance sheet, so it is left alone.
+
 ## How the grades work
 
 Grades use fixed rules of thumb from `lib/metrics.ts`. They are not adjusted by industry, which the app says on every page.
@@ -160,6 +176,9 @@ app/                    pages and API routes
   company/[ticker]      the brief
   share/[ticker]        public share page and its preview image (no sign-in)
   glossary              every term in plain English (public)
+  quiz                  eight questions a round (public)
+  manifest.ts           lets phones add the site to the home screen
+  error.tsx, */loading.tsx   the "something went wrong" page and loading outlines
   settings              currency, light/dark mode, username, sections
   portfolio             holdings, totals and the portfolio check-up
   compare               side-by-side comparison of two to four companies
@@ -178,15 +197,23 @@ lib/
   search.ts, popular.ts search matching; built-in list of well-known companies
   recent.ts             recently viewed, kept in the browser
   changes.ts, flags.ts  what changed this year; warning signs
-  dividends.ts          dividend per share, yield and payout
-  peers.ts, prices.ts   similar companies; share price history helpers
+  dividends.ts          dividend per share, yield and payout; buybacks
+  shares.ts             keeps per-share figures in step with today's share (splits, foreign listings)
+  about.ts              the plain facts about a company
+  peers.ts, prices.ts   similar companies; share price history, biggest fall, year range
+  pehistory.ts          P/E at each year-end
+  compare.ts            share prices from a common starting point, for the Compare chart
   csv.ts                broker CSV import
   glossary.ts           glossary entries
-  portfolio.ts          portfolio totals and the notes on what stands out
+  portfolio.ts          portfolio totals, the notes on what stands out, funds, and "what if I added"
+  found.ts              turns a looked-up ticker (a company or a fund) into a holding
+  backup.ts             the backup file: building it and checking one before restoring
+  quiz.ts               quiz questions, built from a seed
   holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
   ratelimit.ts, validate.ts, format.ts
+public/icons/           home-screen icons
 auth.ts, middleware.ts  Auth.js setup and route protection
 tests/                  unit tests
 ```
@@ -194,7 +221,8 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 24 unit tests: validation, rate limiting, ratios, wording, data mapping
+npm test            # 151 unit tests: validation, rate limiting, ratios, wording, data mapping,
+                    # share-count fixes, price history, portfolio check-ups, backups and the quiz
 npm run typecheck
 npm run build
 ```

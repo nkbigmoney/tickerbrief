@@ -1,4 +1,4 @@
-import type { CompanyData } from "./types";
+import type { CompanyData, Listing } from "./types";
 
 /** How many units of each currency one US dollar buys. */
 export type Rates = Record<string, number>;
@@ -56,6 +56,15 @@ export function convertCompany(c: CompanyData, rates: Rates, target: string): Co
       ...(y.capex !== undefined ? { capex: y.capex * fs } : {}),
       ...(y.shares !== undefined ? { shares: y.shares } : {}),
       ...(y.dividendsPaid !== undefined ? { dividendsPaid: y.dividendsPaid * fs } : {}),
+      ...(y.buybacks !== undefined ? { buybacks: y.buybacks * fs } : {}),
+      ...(y.ended !== undefined ? { ended: y.ended } : {}),
     })),
   };
+}
+
+/** A fund's price and payout in the display currency. Left untouched if the rate is missing. */
+export function convertListing(l: Listing, rates: Rates, target: string): Listing {
+  const f = fxFactor(l.currency, target, rates);
+  if (f === null || f === 1) return l;
+  return { ...l, price: l.price * f, dividend: l.dividend === null ? null : l.dividend * f, currency: target };
 }

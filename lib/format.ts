@@ -20,7 +20,8 @@ export function fmtMoney(n: number, currency = "USD"): string {
   if (a >= 1e12) return `${sign}${sym}${(a / 1e12).toFixed(2)}T${suffix}`;
   if (a >= 1e9) return `${sign}${sym}${(a / 1e9).toFixed(1)}B${suffix}`;
   if (a >= 1e6) return `${sign}${sym}${(a / 1e6).toFixed(1)}M${suffix}`;
-  return `${sign}${sym}${a.toLocaleString("en-US", { maximumFractionDigits: 2 })}${suffix}`;
+  const cents = Number.isInteger(+a.toFixed(2)) ? 0 : 2;
+  return `${sign}${sym}${a.toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: 2 })}${suffix}`;
 }
 
 /** A share price, in full: $230.00, ¥36,950. */

@@ -2,27 +2,34 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fxFactor, type Rates } from "@/lib/currency";
+import type { Rates } from "@/lib/currency";
 import { fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
 import { HOLDINGS_MAX, useHoldings } from "@/lib/holdings";
+import { fetchHolding, toPosition, type Found } from "@/lib/found";
 import { checkPortfolio, type Position } from "@/lib/portfolio";
-import { latestDividendPerShare } from "@/lib/dividends";
 import { PortfolioCharts } from "./PortfolioCharts";
 import { PortfolioImport } from "./PortfolioImport";
-import type { Strength } from "@/lib/strength";
-import type { CompanyData } from "@/lib/types";
+import { PortfolioWhatIf } from "./PortfolioWhatIf";
 
 const PATTERN = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
-type Brief = { company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "years">; strength: Strength };
-type Entry = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; brief: Brief };
+type Entry = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; found: Found };
 
 const signed = (n: number) => `${n >= 0 ? "+" : "-"}${fmtPct(Math.abs(n), 1)}`;
 const shareCount = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
-type Props = { initialTicker?: string; /** Show the pie charts (a setting). */ showCharts?: boolean; /** Display currency and the rates used to convert prices paid into it. */ currency: string; rates: Rates };
+type Props = {
+  initialTicker?: string;
+  /** Show the pie charts (a setting). */
+  showCharts?: boolean;
+  /** Show the "what if I added" panel (a setting). */
+  showWhatIf?: boolean;
+  /** Display currency and the rates used to convert prices paid into it. */
+  currency: string;
+  rates: Rates;
+};
 
-export function Portfolio({ initialTicker = "", showCharts = true, currency, rates }: Props) {
+export function Portfolio({ initialTicker = "", showCharts = true, showWhatIf = true, currency, rates }: Props) {
   const { items, ready, save, remove } = useHoldings();
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const asked = useRef(new Set<string>());
@@ -39,13 +46,8 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
       if (asked.current.has(symbol)) continue;
       asked.current.add(symbol);
       setEntries((p) => ({ ...p, [symbol]: { state: "loading" } }));
-      fetch(`/api/company/${encodeURIComponent(symbol)}`, { headers: { accept: "application/json" } })
-        .then(async (res) => {
-          const json = (await res.json().catch(() => null)) as (Partial<Brief> & { error?: string }) | null;
-          if (!res.ok || !json?.company || !json.strength) throw new Error(json?.error ?? "This company could not be loaded.");
-          const brief: Brief = { company: json.company, strength: json.strength };
-          setEntries((p) => ({ ...p, [symbol]: { state: "ok", brief } }));
-        })
+      fetchHolding(symbol)
+        .then((found) => setEntries((p) => ({ ...p, [symbol]: { state: "ok", found } })))
         .catch((err: unknown) => {
           const message = err instanceof Error && err.message ? err.message : "This company could not be loaded.";
           setEntries((p) => ({ ...p, [symbol]: { state: "error", message } }));
@@ -53,27 +55,15 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
     }
   }, [items]);
 
-  const check = useMemo(() => {
-    const positions: Position[] = [];
+  const positions = useMemo(() => {
+    const out: Position[] = [];
     for (const h of items) {
       const e = entries[h.symbol];
-      if (e?.state !== "ok") continue;
-      const { company, strength } = e.brief;
-      const weak = [...strength.parts]
-        .filter((p) => p.points / p.max < 0.35)
-        .sort((a, b) => a.points / a.max - b.points / b.max)
-        .slice(0, 2)
-        .map((p) => p.label.toLowerCase());
-      positions.push({
-        symbol: h.symbol, name: company.name, sector: company.sector, shares: h.shares,
-        // A price paid entered under another display currency is converted at today's rate.
-        cost: h.cost === null ? null : ((f) => (f === null ? null : h.cost! * f))(fxFactor(h.cur, company.currency, rates)),
-        price: company.price, score: strength.score, label: strength.label, tone: strength.tone, weak,
-        dividend: latestDividendPerShare(Array.isArray(company.years) ? company.years : []),
-      });
+      if (e?.state === "ok") out.push(toPosition(h.symbol, h.shares, h.cost, h.cur, e.found, rates));
     }
-    return checkPortfolio(positions);
+    return out;
   }, [items, entries, rates]);
+  const check = useMemo(() => checkPortfolio(positions), [positions]);
 
   const loading = items.some((h) => (entries[h.symbol]?.state ?? "loading") === "loading");
   const full = items.length >= HOLDINGS_MAX;
@@ -138,6 +128,9 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
               <span className="mini-label">Overall buy strength</span>
               <span className="pf-big">{check.score ?? (loading ? "…" : "n/a")}{check.score !== null ? <small>/100</small> : null}</span>
               <span className={`grade ${check.tone}`}>{check.label}</span>
+              {check.score !== null && check.rows.some((r) => r.score === null) ? (
+                <span className="pf-sub">{check.rows.every((r) => r.score !== null || r.fund) ? "funds are" : "holdings without a score are"} left out of this score</span>
+              ) : null}
             </div>
             <div className="mini">
               <span className="mini-label">Yearly dividends</span>
@@ -181,7 +174,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
                       <th scope="row">
                         <Link href={`/company/${encodeURIComponent(h.symbol)}`} className="cmp-co">
                           <b>{h.symbol}</b>
-                          <span>{e?.state === "ok" ? e.brief.company.name : e?.state === "error" ? e.message : "Loading…"}</span>
+                          <span>{e?.state === "ok" ? (e.found.kind === "brief" ? e.found.brief.company.name : e.found.listing.name) : e?.state === "error" ? e.message : "Loading…"}</span>
                         </Link>
                       </th>
                       <td>{shareCount(h.shares)}</td>
@@ -195,7 +188,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
                           </td>
                           <td className={row.gain === null ? "cmp-none" : row.gain >= 0 ? "pf-up" : "pf-down"}>{row.gain === null ? "not entered" : signed(row.gain)}</td>
                           <td className={row.income ? undefined : "cmp-none"}>{row.income === null ? "not known" : row.income === 0 ? "none" : fmtMoney(row.income, currency)}</td>
-                          <td><span className={`grade ${row.tone}`}>{row.score === null ? "No score" : `${row.score} · ${row.label}`}</span></td>
+                          <td><span className={`grade ${row.tone}`}>{row.score === null ? row.label || "No score" : `${row.score} · ${row.label}`}</span></td>
                         </>
                       ) : (
                         <td colSpan={6} className="cmp-none">{e?.state === "error" ? "Not counted in the totals." : "Loading…"}</td>
@@ -228,9 +221,10 @@ export function Portfolio({ initialTicker = "", showCharts = true, currency, rat
               ))}
             </ul>
           )}
+          {showWhatIf && check.rows.length > 0 ? <PortfolioWhatIf positions={positions} currency={currency} rates={rates} /> : null}
           <p className="watch-foot">
             Your holdings are saved in this browser only and are never sent to TickerBrief. Amounts are shown in {currency},
-            converted at today&apos;s exchange rate.
+            converted at today&apos;s exchange rate. Funds count toward the totals at their latest price, without a score.
           </p>
         </>
       )}

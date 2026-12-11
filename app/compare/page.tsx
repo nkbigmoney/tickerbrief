@@ -2,11 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { CompareChart } from "@/components/CompareChart";
 import { CompareForm } from "@/components/CompareForm";
 import { Disclaimer } from "@/components/Disclaimer";
-import { fmtMoney, fmtPrice } from "@/lib/format";
+import { buildCash } from "@/lib/cash";
+import { getPriceHistory } from "@/lib/company";
+import type { Series } from "@/lib/compare";
+import { buildDividends } from "@/lib/dividends";
+import { buildFlags } from "@/lib/flags";
+import { currencySymbol, fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
+import { getPrefs } from "@/lib/prefs-server";
 import type { Tone } from "@/lib/types";
 import { parseTicker } from "@/lib/validate";
 
@@ -15,7 +22,7 @@ export const metadata: Metadata = { title: "Compare" };
 const MAX = 4;
 
 type Props = { searchParams: Promise<{ t?: string | string[] }> };
-type Cell = { value: number | null; display: string; grade?: string; tone?: Tone };
+type Cell = { value: number | null; display: string; grade?: string; tone?: Tone; /** A line of small print under the grade. */ note?: string };
 
 /** Which way is "better" for each measure. P/E is left out on purpose: low can mean cheap or troubled. */
 const ROWS: { id: string; label: string; better: "high" | "low" | null }[] = [
@@ -79,12 +86,49 @@ export default async function ComparePage({ searchParams }: Props) {
   );
   const strengthBest = bestIndex(strengthCells, "high");
 
+  // Three more rows, each a one-line summary of a section on the company page.
+  const dividendCells: (Cell | null)[] = cols.map((c) => {
+    const d = c.ok ? buildDividends(c.data.company) : null;
+    if (!d) return null;
+    return { value: d.yield, display: !d.pays ? "None" : d.yield === null ? "n/a" : fmtPct(d.yield), grade: d.grade, tone: d.tone };
+  });
+  const cashCells: (Cell | null)[] = cols.map((c) => {
+    const v = c.ok ? buildCash(c.data.company) : null;
+    if (!v) return null;
+    return { value: v.conversion, display: v.conversion === null ? "n/a" : `${currencySymbol(c.ok ? c.data.company.currency : "USD")}${v.conversion.toFixed(2)}`, grade: v.grade, tone: v.tone };
+  });
+  const flagCells: (Cell | null)[] = cols.map((c) => {
+    if (!c.ok) return null;
+    const { flags } = buildFlags(c.data.company);
+    return {
+      value: flags.length,
+      display: flags.length === 0 ? "None" : String(flags.length),
+      grade: flags.length === 0 ? "None found" : "Worth a look",
+      tone: flags.length === 0 ? ("good" as Tone) : ("caution" as Tone),
+      ...(flags.length ? { note: flags.map((f) => f.title).join(" · ") } : {}),
+    };
+  });
+  const extraRows: { label: string; cells: (Cell | null)[]; better: "high" | "low" | null }[] = [
+    { label: "Dividend yield", cells: dividendCells, better: null },
+    { label: `Cash for each ${currencySymbol(good[0]?.data.company.currency ?? "USD")}1 of profit`, cells: cashCells, better: null },
+    { label: "Warning signs", cells: flagCells, better: "low" },
+  ].filter((r) => r.cells.some((x) => x !== null)) as { label: string; cells: (Cell | null)[]; better: "high" | "low" | null }[];
+
+  // One price history per company, only when the chart is switched on. Empty in demo mode.
+  const prefs = await getPrefs();
+  const histories = prefs.hide.includes("cmpchart") ? [] : await Promise.all(cols.map((c) => (c.ok ? getPriceHistory(c.symbol) : Promise.resolve(null))));
+  const series: Series[] = cols.flatMap((c, i) => {
+    const points = histories[i];
+    return c.ok && points ? [{ symbol: c.symbol, name: shortName(c.data.company.name), slot: i, points }] : [];
+  });
+
   const renderCell = (cell: Cell | null, best: boolean, key: string) => (
     <td key={key} className={best ? "best" : undefined}>
       {cell ? (
         <>
           <span className="cmp-val">{cell.display}</span>
           {cell.grade ? <span className={`grade ${cell.tone ?? "na"}`}>{cell.grade}</span> : null}
+          {cell.note ? <small className="cmp-note">{cell.note}</small> : null}
         </>
       ) : (
         <span className="cmp-none">n/a</span>
@@ -141,6 +185,15 @@ export default async function ComparePage({ searchParams }: Props) {
                   </tr>
                 );
               })}
+              {extraRows.map((row) => {
+                const best = bestIndex(row.cells, row.better);
+                return (
+                  <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    {cols.map((c, i) => renderCell(row.cells[i], i === best, c.symbol))}
+                  </tr>
+                );
+              })}
               <tr>
                 <th scope="row">Share price</th>
                 {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtPrice(c.data.company.price, c.data.company.currency) } : null, false, c.symbol))}
@@ -162,6 +215,16 @@ export default async function ComparePage({ searchParams }: Props) {
         <p className="status">
           {cols.filter((c) => !c.ok).map((c) => (c.ok ? "" : `${c.symbol}: ${c.message}`)).join(" ")}
         </p>
+      ) : null}
+
+      {series.length >= 2 ? (
+        <section className="sec">
+          <div className="sec-head">
+            <h2>How the share prices have moved</h2>
+            <p>A $20 share and a $900 share cannot share a chart, so each line shows the change since the same day.</p>
+          </div>
+          <CompareChart series={series} />
+        </section>
       ) : null}
 
       <section className="sec cmp-again">

@@ -1,6 +1,7 @@
-import { fmtPct } from "./format";
-import { strengthLabel } from "./strength";
-import type { Tone } from "./types";
+import { latestDividendPerShare } from "./dividends";
+import { fmtMoney, fmtPct } from "./format";
+import { strengthLabel, type Strength } from "./strength";
+import type { CompanyData, Listing, Tone } from "./types";
 
 /** One holding with everything the check-up needs. */
 export type Position = {
@@ -18,7 +19,38 @@ export type Position = {
   weak: string[];
   /** Dividend paid per share over the latest year. 0 for companies that pay none; null or missing when unknown. */
   dividend?: number | null;
+  /** True for a fund: it holds many companies, so it has no score and is not one company's worth of risk. */
+  fund?: boolean;
 };
+
+/** The parts of a company's brief a holding is built from. */
+export type BriefLike = {
+  company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "years">;
+  strength: Pick<Strength, "score" | "label" | "tone" | "parts">;
+};
+
+/** A holding in a company that has a brief. `cost` is per share, already in the display currency. */
+export function positionFromBrief(symbol: string, shares: number, cost: number | null, b: BriefLike): Position {
+  const weak = [...b.strength.parts]
+    .filter((p) => p.points / p.max < 0.35)
+    .sort((x, y) => x.points / x.max - y.points / y.max)
+    .slice(0, 2)
+    .map((p) => p.label.toLowerCase());
+  return {
+    symbol, name: b.company.name, sector: b.company.sector, shares, cost, price: b.company.price,
+    score: b.strength.score, label: b.strength.label, tone: b.strength.tone, weak,
+    dividend: latestDividendPerShare(Array.isArray(b.company.years) ? b.company.years : []),
+  };
+}
+
+/** A holding in something with a price but no brief: a fund, most often. It counts toward the totals, without a score. */
+export function positionFromListing(symbol: string, shares: number, cost: number | null, l: Listing): Position {
+  return {
+    symbol, name: l.name, sector: "", shares, cost, price: l.price,
+    score: null, label: l.fund ? "Fund, no score" : "No reports, no score", tone: "info", weak: [],
+    dividend: l.dividend, fund: l.fund,
+  };
+}
 
 export type Row = Position & {
   value: number;
@@ -47,6 +79,8 @@ export type Checkup = {
   incomeYield: number | null;
   /** How many holdings the income figure leaves out because their dividend is unknown. */
   incomeMissing: number;
+  /** Share of the portfolio held in funds, 0 to 1. */
+  fundWeight: number;
   notes: Note[];
 };
 
@@ -85,10 +119,21 @@ export function checkPortfolio(positions: Position[]): Checkup {
   const incomeMissing = rows.length - known.length;
 
   const notes: Note[] = [];
-  const top = rows[0];
+  // A fund is many companies in one wrapper, so the "one company" checks look past it.
+  const funds = rows.filter((r) => r.fund);
+  const companies = rows.filter((r) => !r.fund);
+  const fundWeight = funds.reduce((a, r) => a + r.weight, 0);
+  const top = companies[0];
 
   // 1. How much rides on one company.
-  if (rows.length === 1) {
+  if (rows.length === 1 && funds.length === 1) {
+    notes.push({
+      id: "single-fund",
+      tone: "info",
+      title: `Everything is in ${funds[0].symbol}, a fund`,
+      detail: "A fund already holds many companies, so this is not the same as having all your money in one company. How spread out it really is depends on what the fund holds, which TickerBrief cannot see.",
+    });
+  } else if (rows.length === 1) {
     notes.push({
       id: "single",
       tone: "caution",
@@ -105,12 +150,12 @@ export function checkPortfolio(positions: Position[]): Checkup {
     });
   }
 
-  // 2. How many companies share the load.
-  if (rows.length >= 2 && rows.length <= 4) {
+  // 2. How many companies share the load. Skipped when funds already carry most of the money.
+  if (companies.length >= 2 && companies.length <= 4 && fundWeight < 0.5) {
     notes.push({
       id: "few",
       tone: "neutral",
-      title: `You hold ${rows.length} companies`,
+      title: `You hold ${companies.length} companies${funds.length ? (funds.length === 1 ? " and a fund" : ` and ${funds.length} funds`) : ""}`,
       detail: "With only a few holdings, each one moves the total a lot. Spreading money across more companies, or a broad index fund, is the usual way people smooth that out.",
     });
   }
@@ -163,7 +208,9 @@ export function checkPortfolio(positions: Position[]): Checkup {
         id: `down-${r.symbol}`,
         tone: "neutral",
         title: `${r.symbol} is down ${pct(-r.gain)} from what you paid`,
-        detail: `The price you paid does not change what the company earns today.${r.score !== null ? ` Its buy strength is ${r.score} (${r.label}).` : ""} Judge it on its current numbers, not on getting back to even.`,
+        detail: r.fund
+          ? "The price you paid does not change what the fund holds today. Judge it on what it holds now, not on getting back to even."
+          : `The price you paid does not change what the company earns today.${r.score !== null ? ` Its buy strength is ${r.score} (${r.label}).` : ""} Judge it on its current numbers, not on getting back to even.`,
       });
     }
   }
@@ -179,7 +226,19 @@ export function checkPortfolio(positions: Position[]): Checkup {
     });
   }
 
-  if (rows.length > 0 && notes.every((n) => n.tone === "good")) {
+  // 7. Funds: counted, but not graded.
+  if (funds.length && rows.length > 1) {
+    const one = funds.length === 1;
+    notes.push({
+      id: "funds",
+      tone: "info",
+      title: `${pct(fundWeight)} is in ${one ? `${funds[0].symbol}, a fund` : `${funds.length} funds`}`,
+      detail: `${one ? "A fund holds" : `${list(funds.map((r) => r.symbol))} are funds. Funds hold`} many companies at once, so ${one ? "it has" : "they have"} no buy strength score and ${one ? "is" : "are"} left out of the overall score above. Two funds can hold many of the same companies, so what is inside matters more than how many you own.`,
+    });
+  }
+
+  // Said only when there is a company to say it about: a portfolio of nothing but funds has not been checked.
+  if (companies.length > 0 && notes.every((n) => n.tone === "good" || n.tone === "info")) {
     notes.push({
       id: "clear",
       tone: "good",
@@ -188,7 +247,84 @@ export function checkPortfolio(positions: Position[]): Checkup {
     });
   }
 
-  return { rows, total, score, ...overall, paid, gain, income, incomeYield, incomeMissing, notes };
+  return { rows, total, score, ...overall, paid, gain, income, incomeYield, incomeMissing, fundWeight, notes };
+}
+
+/** The sector a holding counts under in charts and comparisons. Funds get a group of their own. */
+export function sectorOf(r: Pick<Position, "sector" | "fund">): { key: string; label: string } {
+  if (r.fund) return { key: "__funds", label: "Funds" };
+  return { key: r.sector || "__none", label: r.sector || "Not listed" };
+}
+
+/** The portfolio with one more position. A ticker that is already held simply gets bigger. */
+export function withExtra(positions: Position[], extra: Position): Position[] {
+  const at = positions.findIndex((p) => p.symbol === extra.symbol);
+  if (at < 0) return [...positions, extra];
+  return positions.map((p, i) => {
+    if (i !== at) return p;
+    const shares = p.shares + extra.shares;
+    // The new shares come in at today's price, which moves the average price paid.
+    const cost = p.cost !== null && shares > 0 ? (p.shares * p.cost + extra.shares * extra.price) / shares : null;
+    return { ...p, shares, cost };
+  });
+}
+
+export type WhatIfLine = { id: string; label: string; before: string; after: string; changed: boolean };
+
+/** Notes that are about one particular holding or sector, where "the same note" has to mean the same subject. */
+const ABOUT_ONE = new Set(["concentration", "single", "single-fund", "sector", "best"]);
+/** Two notes are the same thing standing out when they are the same kind, about the same holding or sector. */
+const noteKey = (n: Note) => (ABOUT_ONE.has(n.id) ? `${n.id}:${n.title.replace(/[\d.]+%?/g, "#")}` : n.id);
+
+export type WhatIf = {
+  lines: WhatIfLine[];
+  /** Things that would newly stand out, and things that no longer would. */
+  appear: Note[];
+  gone: Note[];
+};
+
+/**
+ * Puts two check-ups side by side: the portfolio as it is, and as it would be with one more position.
+ * Plain arithmetic on the user's own numbers. It never says whether the change is a good idea.
+ */
+export function compareCheckups(before: Checkup, after: Checkup, symbol: string, currency: string): WhatIf {
+  const money = (n: number) => fmtMoney(n, currency);
+  const weightOf = (c: Checkup) => c.rows.find((r) => r.symbol === symbol)?.weight ?? 0;
+  const largest = (c: Checkup) => (c.rows[0] ? `${c.rows[0].symbol} at ${pct(c.rows[0].weight)}` : "none");
+  const sector = (c: Checkup) => {
+    const groups = new Map<string, { label: string; weight: number }>();
+    for (const r of c.rows) {
+      const s = sectorOf(r);
+      const g = groups.get(s.key) ?? { label: s.label, weight: 0 };
+      g.weight += r.weight;
+      groups.set(s.key, g);
+    }
+    const top = [...groups.values()].sort((a, b) => b.weight - a.weight)[0];
+    return top ? `${top.label} at ${pct(top.weight)}` : "none";
+  };
+  const score = (c: Checkup) => (c.score === null ? "no score" : `${c.score} out of 100`);
+  const income = (c: Checkup) => (c.income === null ? "not known" : `${money(c.income)}${c.incomeYield !== null ? ` (${fmtPct(c.incomeYield)})` : ""}`);
+
+  const line = (id: string, label: string, f: (c: Checkup) => string): WhatIfLine => {
+    const [a, b] = [f(before), f(after)];
+    return { id, label, before: a, after: b, changed: a !== b };
+  };
+  const lines = [
+    line("total", "Total value", (c) => money(c.total)),
+    line("share", `${symbol}'s share of the portfolio`, (c) => pct(weightOf(c))),
+    line("largest", "Largest holding", largest),
+    line("sector", "Biggest group", sector),
+    line("score", "Overall buy strength", score),
+    line("income", "Yearly dividends", income),
+    line("count", "Holdings", (c) => String(c.rows.length)),
+  ];
+  const had = new Set(before.notes.map(noteKey));
+  const has = new Set(after.notes.map(noteKey));
+  return {
+    lines,
+    appear: after.notes.filter((n) => !had.has(noteKey(n)) && n.id !== "clear"),
+    gone: before.notes.filter((n) => !has.has(noteKey(n)) && n.id !== "clear"),
+  };
 }
 
 export type Slice = { key: string; label: string; value: number; share: number };

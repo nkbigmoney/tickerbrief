@@ -30,6 +30,7 @@ export async function Masthead() {
               <Link href="/compare" className="navlink">Compare</Link>
               <Link href="/portfolio" className="navlink">Portfolio</Link>
               <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
+              <Link href="/quiz" className="navlink hide-md">Quiz</Link>
               <Link href="/settings" className="navlink">Settings</Link>
               <SlashSearch />
               <form
@@ -45,6 +46,7 @@ export async function Masthead() {
             <>
               <a href="/#how" className="navlink hide-sm">How it works</a>
               <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
+              <Link href="/quiz" className="navlink hide-sm">Quiz</Link>
               <Link href="/signin" className="navlink">Log in</Link>
               <Link href="/signin" className="btn sm">Get started</Link>
             </>

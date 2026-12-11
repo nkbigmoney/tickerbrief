@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
@@ -20,7 +20,18 @@ export const metadata: Metadata = {
   metadataBase: siteUrl(),
   title: { default: "TickerBrief", template: "%s · TickerBrief" },
   description: "Company financial statements and valuation ratios, translated into plain-English scorecards. Educational only.",
+  applicationName: "TickerBrief",
+  // On an iPhone home screen it opens full-screen under this name.
+  appleWebApp: { capable: true, title: "TickerBrief", statusBarStyle: "black" },
+  // Stops phones from turning large figures into "call this number" links.
+  formatDetection: { telephone: false },
 };
+
+/** The colour phones use for the bar around the page, matched to the chosen theme. */
+export async function generateViewport(): Promise<Viewport> {
+  const { theme } = await getPrefs();
+  return { themeColor: theme === "light" ? "#f4f5f7" : "#08090a" };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = await getPrefs();

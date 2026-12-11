@@ -1,15 +1,17 @@
 import "server-only";
-import type { CompanyData, YearRow } from "./types";
+import type { About, CompanyData, Listing, YearRow } from "./types";
 import { DEMO, DEMO_TICKERS } from "./demo-data";
 import type { Suggestion } from "./search";
 import { localPeers, nameOf, type Peer } from "./peers";
 import { thinPrices, type PricePoint } from "./prices";
+import { alignShares } from "./shares";
 
 const BASE = "https://financialmodelingprep.com/stable";
 const PLACEHOLDERS = new Set(["", "your_fmp_api_key_here", "demo", "changeme", "replace_me"]);
 
 export class CompanyError extends Error {
-  constructor(message: string, public status: number) {
+  /** `listing` is set when the ticker has a share price but no statements to grade: a fund, most often. */
+  constructor(message: string, public status: number, public listing?: Listing) {
     super(message);
     this.name = "CompanyError";
   }
@@ -65,6 +67,67 @@ const yearOf = (r: Rec): string => {
   const y = String(r.fiscalYear ?? r.calendarYear ?? "").trim() || String(r.date ?? "").slice(0, 4);
   return /^\d{4}$/.test(y) ? y : "";
 };
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+const yes = (v: unknown) => v === true || v === "true";
+
+/** A country code as a name: "JP" becomes "Japan". Falls back to the code. */
+function countryName(code: string): string {
+  if (!/^[A-Za-z]{2}$/.test(code)) return code;
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** Only ordinary web addresses are passed on, so a profile can never smuggle in a script link. */
+function webAddress(raw: string): string {
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".") && !u.username && !u.password ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Plain facts from the listing profile. Undefined when the profile has none of them. */
+function aboutFrom(p: Rec): About | undefined {
+  const description = str(p.description, 4000).replace(/\s+/g, " ");
+  const ceo = str(p.ceo, 80);
+  const employees = Math.round(num(p.fullTimeEmployees));
+  const country = str(p.country, 3);
+  const hq = [str(p.city, 60), str(p.state, 40), country && country.toUpperCase() !== "US" ? countryName(country) : ""].filter(Boolean).join(", ");
+  const website = webAddress(str(p.website, 200));
+  const listed = str(p.ipoDate, 10);
+  const exchange = str(p.exchange ?? p.exchangeShortName, 24);
+  const about: About = {
+    ...(description.length >= 40 ? { description } : {}),
+    ...(ceo ? { ceo } : {}),
+    ...(employees > 0 ? { employees } : {}),
+    ...(hq ? { hq } : {}),
+    ...(website ? { website } : {}),
+    ...(isDate(listed) ? { listed } : {}),
+    ...(exchange ? { exchange } : {}),
+  };
+  return Object.keys(about).length ? about : undefined;
+}
+
+/** What a profile says about a ticker that has a price but nothing to grade. Null without a price. */
+export function listingFrom(symbol: string, profile: Rec[]): Listing | null {
+  const p = profile[0];
+  const price = p ? num(p.price) : 0;
+  if (!p || !(price > 0)) return null;
+  const currency = str(p.currency, 5);
+  const dividend = num(p.lastDividend ?? p.lastDiv);
+  return {
+    symbol,
+    name: str(p.companyName, 120) || symbol,
+    fund: yes(p.isEtf) || yes(p.isFund),
+    price,
+    currency: /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "USD",
+    dividend: dividend > 0 ? dividend : null,
+  };
+}
 
 /** Turn raw provider rows into our own shape. Exported so it can be unit-tested without the network. */
 export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: Rec[], cashFlow: Rec[] = []): CompanyData {
@@ -82,6 +145,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
       const liabilities = num(b.totalLiabilities);
       const equity = num(b.totalStockholdersEquity ?? b.totalEquity);
       const shares = num(i.weightedAverageShsOutDil ?? i.weightedAverageShsOut);
+      const ended = str(i.date, 10);
       return {
         year: `FY${yearOf(i)}`,
         revenue: num(i.revenue),
@@ -97,6 +161,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
         currentAssets: num(b.totalCurrentAssets),
         currentLiabilities: num(b.totalCurrentLiabilities),
         ...(shares > 0 ? { shares } : {}),
+        ...(isDate(ended) ? { ended } : {}),
         ...(cf
           ? {
               operatingCashFlow: num(cf.operatingCashFlow ?? cf.netCashProvidedByOperatingActivities),
@@ -104,6 +169,7 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
               capex: Math.abs(num(cf.capitalExpenditure ?? cf.investmentsInPropertyPlantAndEquipment)),
               // Also reported as money going out.
               dividendsPaid: Math.abs(num(cf.commonDividendsPaid ?? cf.netDividendsPaid ?? cf.dividendsPaid)),
+              buybacks: Math.abs(num(cf.commonStockRepurchased)),
             }
           : {}),
       };
@@ -113,29 +179,70 @@ export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: 
 
   const currency = str(annual[0].reportedCurrency, 5) || str(p.currency, 5) || "USD";
   const quoted = str(p.currency, 5);
+  const price = num(p.price);
+  const marketCap = num(p.marketCap ?? p.mktCap);
+  const about = aboutFrom(p);
   return {
     symbol,
     name: str(p.companyName, 120) || symbol,
     sector: str(p.sector, 60),
     industry: str(p.industry, 80),
-    price: num(p.price),
-    marketCap: num(p.marketCap ?? p.mktCap),
+    price,
+    marketCap,
     currency: /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : "USD",
     ...(/^[A-Za-z]{3}$/.test(quoted) ? { priceCurrency: quoted.toUpperCase() } : {}),
     source: "live",
-    years,
+    ...(about ? { about } : {}),
+    // Per-share figures are put in today's quoted shares, so they line up with the share price.
+    years: alignShares(years, price, marketCap),
   };
 }
 
+/** The error for a ticker that has a price but no statements, carrying what is known about it. */
+function unbriefable(symbol: string, profile: Rec[], cause: CompanyError): CompanyError {
+  const listing = listingFrom(symbol, profile);
+  if (!listing) return cause;
+  const message = listing.fund
+    ? `${listing.name} (${symbol}) is a fund. It holds shares in many companies instead of publishing its own sales and profit, so there is no brief for it.`
+    : cause.message;
+  return new CompanyError(message, 404, listing);
+}
+
+/**
+ * Tickers this server has already found to have a price but no statements, and why.
+ * Asking again would spend three requests of the daily allowance on the same answer.
+ */
+const noStatements = new Map<string, { until: number; why: string }>();
+const REMEMBER_MS = 6 * 60 * 60 * 1000;
+
 async function fetchLive(symbol: string): Promise<CompanyData> {
-  const [profile, income, balance, cashFlow] = await Promise.all([
-    fmp("profile", { symbol }),
-    fmp("income-statement", { symbol, limit: "5" }),
-    fmp("balance-sheet-statement", { symbol, limit: "5" }),
-    // Optional: the brief still works without it, the profit vs cash section just stays hidden.
-    fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]),
-  ]);
-  return mapLive(symbol, profile, income, balance, cashFlow);
+  // The profile comes first: an unknown ticker stops here, and a fund has no statements to ask for.
+  // Either way that is one request instead of four.
+  const profile = await fmp("profile", { symbol });
+  if (!profile.length) throw new CompanyError(`Nothing was found for the ticker ${symbol}. Check the spelling, or search by the company's name.`, 404);
+
+  const listing = listingFrom(symbol, profile);
+  const known = noStatements.get(symbol);
+  if (listing?.fund) throw unbriefable(symbol, profile, new CompanyError(MSG.plan, 404));
+  if (listing && known && known.until > Date.now()) throw unbriefable(symbol, profile, new CompanyError(known.why, 404));
+
+  try {
+    const rows = await Promise.all([
+      fmp("income-statement", { symbol, limit: "5" }),
+      fmp("balance-sheet-statement", { symbol, limit: "5" }),
+      // Optional: the brief still works without it, the profit vs cash section just stays hidden.
+      fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]),
+    ]);
+    return mapLive(symbol, profile, ...rows);
+  } catch (err) {
+    // A ticker with a price but nothing to grade is still reported, so a portfolio can count it.
+    if (!(err instanceof CompanyError) || err.status !== 404) throw err;
+    if (listing) {
+      if (noStatements.size >= 500) noStatements.clear();
+      noStatements.set(symbol, { until: Date.now() + REMEMBER_MS, why: err.message });
+    }
+    throw unbriefable(symbol, profile, err);
+  }
 }
 
 /** Symbol must already be validated with parseTicker(). */

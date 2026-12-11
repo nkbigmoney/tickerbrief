@@ -1,9 +1,10 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { QuipPill } from "@/components/QuipPill";
 import { DEMO } from "@/lib/demo-data";
-import { buildScorecard, computeMetrics, splitHundred } from "@/lib/metrics";
+import { buildScorecard, computeMetrics, shortName, splitHundred } from "@/lib/metrics";
 import { randomQuipIndex } from "@/lib/quips";
 
 const BAR = { cost: "#3b3f47", opex: "#a2742a", other: "#b5473b", profit: "#2fa86d" } as const;
@@ -15,6 +16,8 @@ export default async function Home() {
   const last = sample.years[sample.years.length - 1];
   const parts = splitHundred(last)?.filter((p) => p.dollars > 0) ?? [];
   const href = session?.user ? "/dashboard" : "/signin";
+  // Public pages anyone can open, so a visitor can see a real brief before making an account.
+  const samples = Object.values(DEMO);
 
   return (
     <>
@@ -33,6 +36,15 @@ export default async function Home() {
           <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started, it's free"}</Link>
           <a className="btn lg ghost" href="#how">How it works</a>
         </div>
+        <p className="hero-try">
+          No account needed to look around. Open a sample brief:{" "}
+          {samples.map((c, i) => (
+            <Fragment key={c.symbol}>
+              {i > 0 ? " · " : ""}
+              <Link href={`/share/${c.symbol}`}>{shortName(c.name)}</Link>
+            </Fragment>
+          ))}
+        </p>
       </section>
 
       <section className="shot" aria-label={`Sample brief for ${sample.name}`}>
@@ -72,6 +84,10 @@ export default async function Home() {
                 </div>
               </div>
             ) : null}
+            <Link className="shot-open" href={`/share/${sample.symbol}`}>
+              Open this sample brief
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </Link>
           </div>
         </div>
       </section>
@@ -104,6 +120,10 @@ export default async function Home() {
             <p>Move growth, margin and P/E sliders and watch the arithmetic change. Learn what drives a valuation without being told what to buy.</p>
           </div>
         </div>
+        <p className="learn-row">
+          New to the vocabulary? Every term is in the <Link href="/glossary">glossary</Link>, and the{" "}
+          <Link href="/quiz">quiz</Link> lets you test yourself on real company numbers.
+        </p>
         <div className="cta-band">
           <h2>Pick a company. Read it in a minute.</h2>
           <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started"}</Link>

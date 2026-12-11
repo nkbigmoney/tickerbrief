@@ -10,26 +10,30 @@ const EVENT = "tickerbrief:recent";
 const SYMBOL = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 export const RECENT_MAX = 8;
 
+/** Keeps only well-formed entries, one per ticker. Used for anything read from storage or from a backup file. */
+export function cleanRecent(raw: unknown): RecentItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: RecentItem[] = [];
+  for (const v of raw) {
+    if (typeof v !== "object" || v === null) continue;
+    const r = v as Record<string, unknown>;
+    if (typeof r.symbol !== "string" || !SYMBOL.test(r.symbol) || seen.has(r.symbol)) continue;
+    seen.add(r.symbol);
+    out.push({ symbol: r.symbol, name: typeof r.name === "string" ? r.name.slice(0, 120) : r.symbol, at: typeof r.at === "number" && Number.isFinite(r.at) ? r.at : 0 });
+  }
+  return out.slice(0, RECENT_MAX);
+}
+
 export function readRecent(): RecentItem[] {
   try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    const seen = new Set<string>();
-    const out: RecentItem[] = [];
-    for (const v of raw) {
-      if (typeof v !== "object" || v === null) continue;
-      const r = v as Record<string, unknown>;
-      if (typeof r.symbol !== "string" || !SYMBOL.test(r.symbol) || seen.has(r.symbol)) continue;
-      seen.add(r.symbol);
-      out.push({ symbol: r.symbol, name: typeof r.name === "string" ? r.name.slice(0, 120) : r.symbol, at: typeof r.at === "number" ? r.at : 0 });
-    }
-    return out.slice(0, RECENT_MAX);
+    return cleanRecent(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"));
   } catch {
     return [];
   }
 }
 
-function writeRecent(items: RecentItem[]): void {
+export function writeRecent(items: RecentItem[]): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(items.slice(0, RECENT_MAX)));
   } catch {

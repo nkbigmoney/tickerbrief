@@ -45,6 +45,16 @@ export const TERMS: Record<string, { title: string; url: string; blurb: string }
     url: "https://en.wikipedia.org/wiki/Dividend_payout_ratio",
     blurb: "The payout ratio is the share of a year's profit paid out as dividends. A ratio above 100% means the company paid out more than it earned that year.",
   },
+  buyback: {
+    title: "Share repurchase",
+    url: "https://en.wikipedia.org/wiki/Share_repurchase",
+    blurb: "A share repurchase, or buyback, is when a company uses its own cash to take its shares back off the market. Fewer shares are left, so each one owns a slightly bigger slice of the company.",
+  },
+  drawdown: {
+    title: "Drawdown",
+    url: "https://en.wikipedia.org/wiki/Drawdown_(economics)",
+    blurb: "A drawdown is the fall from a high point in a price to the lowest point that follows, before the old high is reached again. It is a simple way to describe how rough the ride has been.",
+  },
   roe: {
     title: "Return on equity",
     url: "https://en.wikipedia.org/wiki/Return_on_equity",

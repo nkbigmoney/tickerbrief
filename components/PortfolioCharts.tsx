@@ -2,7 +2,7 @@
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { fmtMoney, fmtPct } from "@/lib/format";
-import { slicesBy, type Slice } from "@/lib/portfolio";
+import { sectorOf, slicesBy, type Slice } from "@/lib/portfolio";
 import type { Row } from "@/lib/portfolio";
 
 /** Colour slots: five named slices and "Other". Checked for colour-blind separation in both themes. */
@@ -58,7 +58,7 @@ export function PortfolioCharts({ rows, currency }: { rows: Row[]; currency: str
   return (
     <div className="pies">
       <Donut title="By company" slices={slicesBy(rows, (r) => ({ key: r.symbol, label: r.symbol }))} currency={currency} />
-      <Donut title="By sector" slices={slicesBy(rows, (r) => ({ key: r.sector || "Other", label: r.sector || "Not listed" }))} currency={currency} />
+      <Donut title="By sector" slices={slicesBy(rows, sectorOf)} currency={currency} />
     </div>
   );
 }

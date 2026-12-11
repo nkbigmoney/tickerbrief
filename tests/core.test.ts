@@ -142,6 +142,9 @@ describe("format", () => {
     expect(fmtMoney(391e9)).toBe("$391.0B");
     expect(fmtMoney(3.54e12)).toBe("$3.54T");
     expect(fmtMoney(-2.5e6)).toBe("-$2.5M");
+    expect(fmtMoney(378.8)).toBe("$378.80");
+    expect(fmtMoney(24400)).toBe("$24,400");
+    expect(fmtMoney(323.29)).toBe("$323.29");
     expect(fmtPct(0.2396)).toBe("24.0%");
     expect(fmtPct(null)).toBe("n/a");
   });

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CURRENCIES, SECTION_GROUPS, SECTIONS, writeClientPrefs, type Prefs, type SectionId } from "@/lib/prefs";
 import { currencySymbol } from "@/lib/format";
 import { guestNameSchema } from "@/lib/validate";
+import { BackupPanel } from "./BackupPanel";
 
 export function SettingsForm({ initial, signedInName }: { initial: Prefs; signedInName: string }) {
   const router = useRouter();
@@ -108,7 +109,28 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
         ))}
       </section>
 
-      <p className="watch-foot">Settings are saved in this browser, so they will not follow you to another device.</p>
+      <BackupPanel
+        prefs={prefs}
+        onRestore={(p) => {
+          setName(p.name);
+          setNameMsg(null);
+          apply(p);
+        }}
+      />
+
+      <section className="set">
+        <div className="set-head">
+          <h2>Put TickerBrief on your phone</h2>
+          <p>It can sit on your home screen and open full-screen, like an app. There is nothing to download from a store.</p>
+        </div>
+        <ul className="set-steps">
+          <li><b>iPhone or iPad:</b> open this site in Safari, tap the Share button, then &ldquo;Add to Home Screen&rdquo;.</li>
+          <li><b>Android:</b> open this site in Chrome, tap the three-dot menu, then &ldquo;Add to Home screen&rdquo; or &ldquo;Install app&rdquo;.</li>
+          <li><b>Computer:</b> in Chrome or Edge, use the install icon at the right of the address bar.</li>
+        </ul>
+      </section>
+
+      <p className="watch-foot">Settings are saved in this browser. Use the backup above to carry them to another device.</p>
     </div>
   );
 }
