@@ -32,7 +32,6 @@ Financial statements and earnings, made simple.
 - **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
 - **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
 - **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
-- **Quiz.** Eight questions a round: some built from the sample companies' real annual-report figures, some on the vocabulary, some small sums. Each answer comes with the reasoning. Public, and nothing is saved.
 - **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
@@ -178,7 +177,6 @@ app/                    pages and API routes
   company/[ticker]      the brief
   share/[ticker]        public share page and its preview image (no sign-in)
   glossary              every term in plain English (public)
-  quiz                  eight questions a round (public)
   manifest.ts           lets phones add the site to the home screen
   error.tsx, */loading.tsx   the "something went wrong" page and loading outlines
   settings              currency, light/dark mode, username, sections
@@ -210,7 +208,6 @@ lib/
   portfolio.ts          portfolio totals, the notes on what stands out, funds, and "what if I added"
   found.ts              turns a looked-up ticker (a company or a fund) into a holding
   backup.ts             the backup file: building it and checking one before restoring
-  quiz.ts               quiz questions, built from a seed
   holdings.ts           holdings kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
@@ -223,8 +220,8 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 154 unit tests: validation, rate limiting, ratios, wording, data mapping,
-                    # share-count fixes, price history, portfolio check-ups, backups and the quiz
+npm test            # 146 unit tests: validation, rate limiting, ratios, wording, data mapping,
+                    # share-count fixes, price history, portfolio check-ups and backups
 npm run typecheck
 npm run build
 ```

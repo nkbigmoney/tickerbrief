@@ -127,8 +127,7 @@ export default async function Home() {
           </div>
         </div>
         <p className="learn-row">
-          New to the vocabulary? Every term is in the <Link href="/glossary">glossary</Link>, and the{" "}
-          <Link href="/quiz">quiz</Link> lets you test yourself on real company numbers.
+          New to the vocabulary? Every term is in the <Link href="/glossary">glossary</Link>.
         </p>
         <div className="cta-band">
           <h2>Pick a company. Read it in a minute.</h2>

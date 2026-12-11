@@ -7,7 +7,6 @@ import { glossary } from "@/lib/glossary";
 import { shortName } from "@/lib/metrics";
 import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
 import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
-import { buildQuiz, QUIZ_LENGTH } from "@/lib/quiz";
 import type { CompanyData, Listing, YearRow } from "@/lib/types";
 import { cleanKey, maskKey } from "@/lib/userkey";
 
@@ -266,81 +265,6 @@ describe("backup file", () => {
     expect(describeBackup({ savedAt: null, ...parts })).toBe("2 holdings, 1 watchlist company, 1 recently viewed company and your settings");
     expect(describeBackup({ savedAt: null, prefs: null, holdings: parts.holdings.slice(0, 1), watchlist: [], recent: [] })).toBe("1 holding");
     expect(describeBackup({ savedAt: null, prefs: DEFAULT_PREFS, holdings: [], watchlist: [], recent: [] })).toBe("your settings");
-  });
-});
-
-describe("quiz", () => {
-  const seeds = Array.from({ length: 80 }, (_, i) => i * 7919 + 1);
-  const rounds = seeds.map((s) => buildQuiz(s));
-  const all = rounds.flat();
-
-  it("builds the same round from the same seed, and different rounds from different seeds", () => {
-    expect(buildQuiz(42)).toEqual(buildQuiz(42));
-    expect(new Set(rounds.map((r) => r.map((q) => q.id).join(","))).size).toBeGreaterThan(60);
-  });
-  it("mixes company figures, vocabulary, sums and one idea in every round", () => {
-    for (const round of rounds) {
-      expect(round).toHaveLength(QUIZ_LENGTH);
-      expect(new Set(round.map((q) => q.id)).size).toBe(QUIZ_LENGTH);
-      expect(round.map((q) => q.kind).sort()).toEqual(["company", "company", "company", "idea", "sum", "sum", "term", "term"]);
-    }
-  });
-  it("gives every question one right answer among two to four different options", () => {
-    for (const q of all) {
-      expect(q.options.length).toBeGreaterThanOrEqual(2);
-      expect(q.options.length).toBeLessThanOrEqual(4);
-      expect(new Set(q.options).size).toBe(q.options.length);
-      expect(q.answer).toBeGreaterThanOrEqual(0);
-      expect(q.answer).toBeLessThan(q.options.length);
-      expect(`${q.prompt} ${q.options.join(" ")} ${q.why}`).not.toMatch(/NaN|undefined|Infinity|\bnull\b|\d\.\d{5}/);
-    }
-  });
-  it("has the demo companies' facts right", () => {
-    const answerTo = (id: string) => {
-      const q = all.find((x) => x.id === id)!;
-      return q.options[q.answer];
-    };
-    expect(answerTo("co-nodividend")).toBe("Tesla");
-    expect(answerTo("co-buybacks")).toBe("Apple");
-    expect(answerTo("co-sharecount")).toBe("Apple");
-    const last = (symbol: string) => DEMO[symbol].years[DEMO[symbol].years.length - 1];
-    const margin = (symbol: string) => last(symbol).netIncome / last(symbol).revenue;
-    const pairs = all.filter((q) => q.id.startsWith("co-margin-") || q.id.startsWith("co-profit-"));
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const q of pairs) {
-      const [, kind, one, two] = q.id.split("-");
-      const value = (symbol: string) => (kind === "margin" ? margin(symbol) : last(symbol).netIncome);
-      const winner = value(one) > value(two) ? one : two;
-      expect(q.options[q.answer]).toBe(shortName(DEMO[winner].name));
-      expect(q.options).toHaveLength(2);
-    }
-  });
-  it("gets its own sums right", () => {
-    const pe = all.find((q) => q.id === "sum-pe")!;
-    const [, earns, costs] = pe.prompt.match(/earns \$(\d+) of profit per share in a year, and one share costs \$(\d+)/)!;
-    expect(pe.options[pe.answer]).toBe(`${Number(costs) / Number(earns)}×`);
-    const split = all.find((q) => q.id === "sum-split")!;
-    const [, n, price, k] = split.prompt.match(/own (\d+) shares priced at \$(\d+) each\. The company does a (\d+)-for-1/)!;
-    expect(split.options[split.answer]).toBe(`${Number(n) * Number(k)} shares at $${Number(price) / Number(k)} each`);
-    const recover = all.find((q) => q.id === "sum-recover")!;
-    const [, low] = recover.prompt.match(/from \$100 to \$(\d+)/)!;
-    expect(recover.options[recover.answer]).toBe(`${Math.round((100 / Number(low) - 1) * 100)}%`);
-  });
-  it("never gives a vocabulary answer away in its own description", () => {
-    for (const q of all.filter((x) => x.kind === "term")) {
-      const term = q.options[q.answer].toLowerCase();
-      const description = q.prompt.slice(q.prompt.indexOf("“")).toLowerCase();
-      for (const word of term.split(/[^a-z0-9]+/).filter((w) => w.length >= 4)) expect(description).not.toContain(word);
-    }
-  });
-  it("links every explanation to a real glossary entry", () => {
-    const known = new Set(glossary().map((e) => e.id));
-    for (const q of all) expect(known.has((q.link?.href ?? "").replace("/glossary#", ""))).toBe(true);
-  });
-  it("never words anything as advice to trade", () => {
-    const text = all.map((q) => `${q.prompt} ${q.options.join(" ")} ${q.why}`).join(" ");
-    // "Buy strength" is the name of the app's own score, and "buyback" is what companies do with their own shares.
-    expect(text.replace(/buybacks?|buy strength/gi, "")).not.toMatch(/\b(buy|sell|purchase|recommend|invest in|should you|undervalued|overvalued|bargain)\b/i);
   });
 });
 
