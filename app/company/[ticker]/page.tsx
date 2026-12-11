@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { About } from "@/components/About";
+import { CompanyName } from "@/components/CompanyName";
+import { Notes } from "@/components/Notes";
+import { PrintButton } from "@/components/PrintButton";
 import { BuyStrength } from "@/components/BuyStrength";
 import { CashFlow } from "@/components/CashFlow";
 import { Changes } from "@/components/Changes";
@@ -104,7 +107,7 @@ export default async function CompanyPage({ params }: Params) {
         <span className="kicker">
           <Link href="/dashboard">Dashboard</Link> / {c.symbol}
         </span>
-        <h1>{c.name}</h1>
+        <CompanyName name={c.name} website={c.about?.website} />
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
           <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
@@ -116,6 +119,7 @@ export default async function CompanyPage({ params }: Params) {
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
           <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
           <ShareButton symbol={c.symbol} name={c.name} />
+          <PrintButton />
         </div>
         {peers.length ? (
           <div className="peers">
@@ -151,6 +155,8 @@ export default async function CompanyPage({ params }: Params) {
           <p>{summary}</p>
         </section>
       ) : null}
+
+      {prefs.on.includes("notes") ? <Notes symbol={c.symbol} name={c.name} /> : null}
 
       {show("about") && c.about ? (
         <section className="sec">
@@ -278,7 +284,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("whatif") ? (
-        <section className="sec">
+        <section className="sec no-print">
           <div className="sec-head">
             <h2>What if?</h2>
             <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>

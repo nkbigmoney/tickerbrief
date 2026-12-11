@@ -1,4 +1,5 @@
 import { cleanHoldings, type Holding } from "./holdings";
+import { cleanNotes, type Note } from "./notes";
 import { parsePrefs, type Prefs } from "./prefs";
 import { cleanRecent, type RecentItem } from "./recent";
 import { cleanWatchlist, type WatchItem } from "./watchlist";
@@ -15,6 +16,7 @@ export type Backup = {
   holdings: Holding[];
   watchlist: WatchItem[];
   recent: RecentItem[];
+  notes: Note[];
 };
 
 /** A real backup is a few kilobytes. Anything much bigger is some other file. */
@@ -26,7 +28,7 @@ export function backupFileName(now = new Date()): string {
 }
 
 export function buildBackup(parts: Omit<Backup, "savedAt">, now = new Date()): string {
-  return JSON.stringify({ app: "tickerbrief", version: VERSION, savedAt: now.toISOString(), prefs: parts.prefs, holdings: parts.holdings, watchlist: parts.watchlist, recent: parts.recent }, null, 2);
+  return JSON.stringify({ app: "tickerbrief", version: VERSION, savedAt: now.toISOString(), prefs: parts.prefs, holdings: parts.holdings, watchlist: parts.watchlist, recent: parts.recent, notes: parts.notes }, null, 2);
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -54,8 +56,9 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
     holdings: cleanHoldings(v.holdings),
     watchlist: cleanWatchlist(v.watchlist),
     recent: cleanRecent(v.recent),
+    notes: cleanNotes(v.notes),
   };
-  if (!backup.prefs && !backup.holdings.length && !backup.watchlist.length && !backup.recent.length) {
+  if (!backup.prefs && !backup.holdings.length && !backup.watchlist.length && !backup.recent.length && !backup.notes.length) {
     return { ok: false, error: "That backup has nothing in it to restore." };
   }
   return { ok: true, backup };
@@ -68,6 +71,7 @@ export function describeBackup(b: Backup): string {
   if (b.holdings.length) parts.push(n(b.holdings.length, "holding", "holdings"));
   if (b.watchlist.length) parts.push(n(b.watchlist.length, "watchlist company", "watchlist companies"));
   if (b.recent.length) parts.push(n(b.recent.length, "recently viewed company", "recently viewed companies"));
+  if (b.notes.length) parts.push(n(b.notes.length, "note", "notes"));
   if (b.prefs) parts.push("your settings");
   return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }

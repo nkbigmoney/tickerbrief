@@ -587,6 +587,38 @@ input[type="range"]:hover::-webkit-slider-thumb, input[type="range"]:active::-we
 .disclaimer { margin: 96px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.65; color: var(--faint); }
 .disclaimer b { color: var(--muted); font-weight: 500; }
 
+/* Company name: double-click opens the company's own website */
+.co-name { cursor: pointer; touch-action: manipulation; width: fit-content; max-width: 100%; }
+
+/* Search from anywhere (Cmd+K) */
+.mast-search {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; margin-right: 6px;
+  border-radius: var(--r-sm); border: 1px solid var(--line-2); background: rgba(var(--w),0.03);
+  color: var(--muted); font: 13.5px var(--sans); cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.mast-search:hover { color: var(--text); background: rgba(var(--w),0.06); border-color: rgba(var(--w),0.22); }
+.mast-search svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.mast-search kbd { border-bottom-width: 1px; font-size: 11px; color: var(--faint); }
+dialog.palette {
+  top: 14vh; margin: 0 auto; width: min(620px, calc(100vw - 28px)); max-height: 72vh; padding: 10px; overflow: visible;
+  border-radius: 18px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text);
+  box-shadow: 0 40px 100px -20px var(--deep), 0 0 0 1px rgba(0,0,0,0.35);
+}
+dialog.palette::backdrop { background: rgba(0,0,0,0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.palette .search { box-shadow: none; background: rgba(var(--w),0.04); }
+.palette .suggest { position: static; margin-top: 8px; padding: 0; border: 0; background: none; box-shadow: none; animation: none; max-height: 46vh; overflow-y: auto; }
+.palette .err { margin: 0; min-height: 0; padding: 0 6px; }
+.palette .err:not(:empty) { margin-top: 8px; padding-bottom: 4px; }
+
+/* Private notes (off until switched on in Settings) */
+.notes { margin-top: 20px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--panel); }
+.notes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.notes-head label { font-size: 15px; font-weight: 590; letter-spacing: -0.01em; }
+.notes-head span { font-size: 12.5px; color: var(--faint); }
+.notes textarea { display: block; resize: vertical; min-height: 84px; line-height: 1.55; }
+.notes p { margin-top: 8px; font-size: 12.5px; color: var(--faint); }
+
 /* Motion */
 @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes tilt-in { from { opacity: 0; transform: rotateX(18deg) translateY(40px) scale(0.96); } to { opacity: 1; transform: rotateX(0) translateY(0) scale(1); } }
@@ -604,6 +636,7 @@ input[type="range"]:hover::-webkit-slider-thumb, input[type="range"]:active::-we
 @media (prefers-reduced-motion: no-preference) {
   .hero > * { animation: rise 0.7s var(--ease) var(--intro, 0s) backwards; }
   .suggest { animation: pop 0.18s var(--ease-out) backwards; }
+  dialog.palette[open] { animation: pop 0.2s var(--ease-out) backwards; }
   .pill i { animation: dot-glow 1.8s ease-in-out infinite; }
   .hero > *:nth-child(2) { animation-delay: calc(var(--intro, 0s) + 0.08s); }
   .hero > *:nth-child(3) { animation-delay: calc(var(--intro, 0s) + 0.16s); }
@@ -908,9 +941,76 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
   .mast-right { gap: 0; min-width: 0; overflow-x: auto; }
   .navlink { padding: 6px 7px; }
   .navlink.hide-xs { display: none; }
+  .mast-search { padding: 0 8px; margin-right: 2px; }
+  .mast-search span, .mast-search kbd { display: none; }
+  .mast-right { font-size: 13px; }
+  .navlink { padding: 6px 5px; }
+  .mast-right .btn.sm { padding: 7px 9px; }
+  dialog.palette { top: 8vh; }
   .watch-name { display: none; }
   .watch-sym { flex: 1; }
   .cmp th, .cmp td { padding: 14px; }
   .brief p { font-size: 17px; }
   .cta-band { margin-top: 64px; padding: 44px 20px; }
+}
+
+/* Printing, which is also how "Save as PDF" works: light colours, no controls, nothing hidden mid-animation. */
+@media print {
+  :root, :root[data-theme="light"], :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #f4f5f7;
+    --bg-2: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #eceef2;
+    --line: rgba(13, 16, 23, 0.09);
+    --line-2: rgba(13, 16, 23, 0.17);
+    --text: #0d1017;
+    --soft: #353b47;
+    --muted: #5b6270;
+    --faint: #858c98;
+    --green: #0c8a54;
+    --green-wash: rgba(12, 138, 84, 0.1);
+    --amber: #9a5f04;
+    --amber-wash: rgba(154, 95, 4, 0.1);
+    --red: #cf3a2a;
+    --red-wash: rgba(207, 58, 42, 0.09);
+    --w: 13, 16, 23;
+    --mast: rgba(244, 245, 247, 0.8);
+    --btn-fg: #ffffff;
+    --btn-hover: #262b36;
+    --tip-bg: rgba(255, 255, 255, 0.98);
+    --notice: #7a4b03;
+    --alert: #a12a1d;
+    --chart-ink: #3b4252;
+    --chart-cursor: rgba(13, 16, 23, 0.05);
+    --deep: rgba(13, 16, 23, 0.16);
+    --cat-1: #257de0;
+    --cat-2: #f47230;
+    --cat-3: #00b894;
+    --cat-4: #f2a600;
+    --cat-5: #ee7fac;
+    --cat-6: #008a17;
+  }
+  @page { margin: 14mm 12mm; }
+  html, body { background: #fff !important; }
+  body { font-size: 13px; }
+  *, *::before, *::after { animation: none !important; transition: none !important; box-shadow: none !important; }
+  .mast, .bg-grid, .intro, .co-actions, .peers, .notes, .seg, .presets, .tip, .suggest, dialog,
+  .no-print, .status, .kbd-hint { display: none !important; }
+  main.wrap { max-width: none; min-height: 0; padding: 0; }
+  .co-head { padding: 0 0 12px; }
+  .co-head h1 { font-size: 34px; margin: 6px 0 10px; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .strength .meter i { transform: none !important; }
+  .sec { padding-top: 26px; }
+  .sec-head { break-after: avoid; }
+  .sec-head h2 { font-size: 20px; }
+  .card, .brief, .strength, .chg-list li, .cmp, .about, .ride-tiles > *, .charts > *, .cards > * { break-inside: avoid; }
+  .card, .brief, .strength, .chg-list, .about > *, .charts > *, .ride-tiles > * { border: 1px solid var(--line-2); }
+  .brief p { font-size: 16px; }
+  /* Charts were measured for the screen; let them scale to the paper instead. */
+  .recharts-responsive-container, .recharts-wrapper { width: 100% !important; height: auto !important; max-width: 100% !important; }
+  .recharts-surface { width: 100% !important; height: auto !important; }
+  a { text-decoration: none !important; }
+  .disclaimer { margin-top: 28px; padding-bottom: 0; }
 }

@@ -54,10 +54,10 @@ describe("preferences", () => {
     for (const bad of [undefined, null, "", "not json", "[]", "42", "%7B"]) expect(parsePrefs(bad)).toEqual(DEFAULT_PREFS);
   });
   it("reads plain and URL-encoded JSON and drops anything invalid", () => {
-    const good = { theme: "light", currency: "EUR", name: "Sam", hide: ["charts", "whatif"] };
+    const good = { theme: "light", currency: "EUR", name: "Sam", hide: ["charts", "whatif"], on: ["notes"] };
     expect(parsePrefs(JSON.stringify(good))).toEqual(good);
     expect(parsePrefs(encodeURIComponent(JSON.stringify(good)))).toEqual(good);
-    expect(parsePrefs(JSON.stringify({ theme: "pink", currency: "DOGE", name: "<script>", simple: "yes", hide: ["charts", "nope", 3] }))).toEqual({ ...DEFAULT_PREFS, hide: ["charts"] });
+    expect(parsePrefs(JSON.stringify({ theme: "pink", currency: "DOGE", name: "<script>", simple: "yes", hide: ["charts", "nope", 3], on: ["nope", 7] }))).toEqual({ ...DEFAULT_PREFS, hide: ["charts"] });
   });
 });
 

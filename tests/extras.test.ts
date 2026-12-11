@@ -5,6 +5,7 @@ import { DEMO } from "@/lib/demo-data";
 import { buildPayouts } from "@/lib/dividends";
 import { glossary } from "@/lib/glossary";
 import { shortName } from "@/lib/metrics";
+import { cleanNotes, withNote } from "@/lib/notes";
 import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
 import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
 import type { CompanyData, Listing, YearRow } from "@/lib/types";
@@ -226,6 +227,7 @@ describe("backup file", () => {
     holdings: [{ symbol: "AAPL", shares: 3, cost: 150, cur: "USD" }, { symbol: "VOO", shares: 1.5, cost: null, cur: "EUR" }],
     watchlist: [{ symbol: "KO", name: "The Coca-Cola Company", price: 63, currency: "USD", score: 61, label: "Moderate", tone: "neutral", at: 1765000000000 }],
     recent: [{ symbol: "MSFT", name: "Microsoft Corporation", at: 1765000000001 }],
+    notes: [{ symbol: "KO", text: "Check the cash flow again after the next report.", at: 1765000000002 }],
   };
   const now = new Date("2026-12-10T12:00:00Z");
 
@@ -250,6 +252,7 @@ describe("backup file", () => {
       holdings: [{ symbol: "aapl; DROP", shares: 1 }, { symbol: "MSFT", shares: -5 }, { symbol: "KO", shares: 2, cost: "free", cur: "dollars" }, { symbol: "KO", shares: 9 }, "junk", null],
       watchlist: { symbol: "KO" },
       recent: [{ symbol: "TSLA", name: 7 }, { symbol: "<img>" }],
+      notes: [{ symbol: "KO", text: "  " }, { symbol: "bad ticker", text: "x" }, { symbol: "TSLA", text: "y".repeat(5000) }, { symbol: "TSLA", text: "again" }, 4],
     }));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -259,12 +262,13 @@ describe("backup file", () => {
       holdings: [{ symbol: "KO", shares: 2, cost: null, cur: "USD" }],
       watchlist: [],
       recent: [{ symbol: "TSLA", name: "TSLA", at: 0 }],
+      notes: [{ symbol: "TSLA", text: "y".repeat(2000), at: 0 }],
     });
   });
   it("says what a backup holds before anything is replaced", () => {
-    expect(describeBackup({ savedAt: null, ...parts })).toBe("2 holdings, 1 watchlist company, 1 recently viewed company and your settings");
-    expect(describeBackup({ savedAt: null, prefs: null, holdings: parts.holdings.slice(0, 1), watchlist: [], recent: [] })).toBe("1 holding");
-    expect(describeBackup({ savedAt: null, prefs: DEFAULT_PREFS, holdings: [], watchlist: [], recent: [] })).toBe("your settings");
+    expect(describeBackup({ savedAt: null, ...parts })).toBe("2 holdings, 1 watchlist company, 1 recently viewed company, 1 note and your settings");
+    expect(describeBackup({ savedAt: null, prefs: null, holdings: parts.holdings.slice(0, 1), watchlist: [], recent: [], notes: [] })).toBe("1 holding");
+    expect(describeBackup({ savedAt: null, prefs: DEFAULT_PREFS, holdings: [], watchlist: [], recent: [], notes: [] })).toBe("your settings");
   });
 });
 
@@ -295,5 +299,24 @@ describe("a visitor's own data key", () => {
     const masked = maskKey("AbCdEfGhIjKlMnOpQrStUvWxYz012345");
     expect(masked).toBe("••••2345");
     expect(masked).not.toContain("AbCd");
+  });
+});
+
+describe("private notes", () => {
+  it("adds, replaces and removes one note per company, newest first", () => {
+    let notes = withNote([], "KO", "Steady, but check the debt.", 1);
+    notes = withNote(notes, "AAPL", "Pricey.", 2);
+    expect(notes.map((n) => n.symbol)).toEqual(["AAPL", "KO"]);
+    notes = withNote(notes, "KO", "Changed my mind.", 3);
+    expect(notes).toEqual([{ symbol: "KO", text: "Changed my mind.", at: 3 }, { symbol: "AAPL", text: "Pricey.", at: 2 }]);
+    expect(withNote(notes, "KO", "   ", 4)).toEqual([{ symbol: "AAPL", text: "Pricey.", at: 2 }]);
+  });
+  it("keeps only well-formed notes and caps their length", () => {
+    expect(cleanNotes("nope")).toEqual([]);
+    expect(cleanNotes([{ symbol: "KO", text: "a".repeat(9000), at: "x" }, { symbol: "ko", text: "lower case ticker" }, { symbol: "MSFT" }])).toEqual([{ symbol: "KO", text: "a".repeat(2000), at: 0 }]);
+  });
+  it("is off until switched on in settings", () => {
+    expect(DEFAULT_PREFS.on).toEqual([]);
+    expect(parsePrefs(JSON.stringify({ on: ["notes", "nope"] })).on).toEqual(["notes"]);
   });
 });

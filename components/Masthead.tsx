@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
+import { CommandSearch } from "./CommandSearch";
 import { SlashSearch } from "./SlashSearch";
 
 /** The mark: a small chart inside a speech bubble, for "the numbers, in plain English". Follows the theme. */
@@ -26,6 +27,7 @@ export async function Masthead() {
         <nav className="mast-right">
           {user ? (
             <>
+              <CommandSearch />
               <Link href="/dashboard" className="navlink hide-xs">Dashboard</Link>
               <Link href="/compare" className="navlink">Compare</Link>
               <Link href="/portfolio" className="navlink">Portfolio</Link>

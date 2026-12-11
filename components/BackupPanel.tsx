@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { BACKUP_MAX_BYTES, backupFileName, buildBackup, describeBackup, parseBackup, type Backup } from "@/lib/backup";
 import { readHoldings, writeHoldings } from "@/lib/holdings";
+import { readNotes, writeNotes } from "@/lib/notes";
 import type { Prefs } from "@/lib/prefs";
 import { fmtDay } from "@/lib/prices";
 import { readRecent, writeRecent } from "@/lib/recent";
@@ -18,7 +19,7 @@ export function BackupPanel({ prefs, onRestore }: { prefs: Prefs; onRestore: (p:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   function download() {
-    const text = buildBackup({ prefs, holdings: readHoldings(), watchlist: readWatchlist(), recent: readRecent() });
+    const text = buildBackup({ prefs, holdings: readHoldings(), watchlist: readWatchlist(), recent: readRecent(), notes: readNotes() });
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -47,9 +48,10 @@ export function BackupPanel({ prefs, onRestore }: { prefs: Prefs; onRestore: (p:
     writeHoldings(pending.holdings);
     writeWatchlist(pending.watchlist);
     writeRecent(pending.recent);
+    writeNotes(pending.notes);
     if (pending.prefs) onRestore(pending.prefs);
     setPending(null);
-    setMsg({ ok: true, text: "Restored. Your portfolio, watchlist and settings now match the backup." });
+    setMsg({ ok: true, text: "Restored. Your portfolio, watchlist, notes and settings now match the backup." });
   }
 
   return (
@@ -57,7 +59,7 @@ export function BackupPanel({ prefs, onRestore }: { prefs: Prefs; onRestore: (p:
       <div className="set-head">
         <h2>Back up or move to another device</h2>
         <p>
-          Your portfolio, watchlist and settings live in this browser only. Download them as one small file, then load
+          Your portfolio, watchlist, notes and settings live in this browser only. Download them as one small file, then load
           that file on another phone or computer to pick up where you left off. The file never goes to TickerBrief.
         </p>
       </div>

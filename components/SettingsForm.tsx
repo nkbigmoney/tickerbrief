@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CURRENCIES, SECTION_GROUPS, SECTIONS, writeClientPrefs, type Prefs, type SectionId } from "@/lib/prefs";
+import { CURRENCIES, EXTRAS, SECTION_GROUPS, SECTIONS, writeClientPrefs, type ExtraId, type Prefs, type SectionId } from "@/lib/prefs";
 import { currencySymbol } from "@/lib/format";
 import { guestNameSchema } from "@/lib/validate";
 import { BackupPanel } from "./BackupPanel";
@@ -23,6 +23,8 @@ export function SettingsForm({ initial, signedInName, dataKey }: { initial: Pref
   };
   const toggleSection = (id: SectionId, show: boolean) =>
     apply({ hide: show ? prefs.hide.filter((h) => h !== id) : [...prefs.hide.filter((h) => h !== id), id] });
+
+  const toggleExtra = (id: ExtraId, on: boolean) => apply({ on: on ? [...prefs.on.filter((x) => x !== id), id] : prefs.on.filter((x) => x !== id) });
 
   const saveName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,6 +110,20 @@ export function SettingsForm({ initial, signedInName, dataKey }: { initial: Pref
             </div>
           </div>
         ))}
+        <div className="set-group">
+          <h3>Extras, off until you switch them on</h3>
+          <div className="set-checks">
+            {EXTRAS.map((x) => (
+              <label className="switch" key={x.id}>
+                <input type="checkbox" checked={prefs.on.includes(x.id)} onChange={(e) => toggleExtra(x.id, e.target.checked)} />
+                <span>
+                  {x.label}
+                  <small>{x.hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
       </section>
 
       <DataKeyPanel saved={dataKey} />

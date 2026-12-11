@@ -49,7 +49,13 @@ export const SECTION_GROUPS = [
   { where: "portfolio", title: "Portfolio" },
 ] as const;
 
+/** Extras that stay off until someone switches them on, so they never crowd the page by default. */
+export const EXTRAS = [
+  { id: "notes", label: "My notes", hint: "a private notes box on each company page, saved in this browser" },
+] as const;
+
 export type Theme = "dark" | "light";
+export type ExtraId = (typeof EXTRAS)[number]["id"];
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
 export type Prefs = {
@@ -60,9 +66,11 @@ export type Prefs = {
   name: string;
   /** Company-page sections the user has switched off. */
   hide: SectionId[];
+  /** Extras the user has switched on. */
+  on: ExtraId[];
 };
 
-export const DEFAULT_PREFS: Prefs = { theme: "dark", currency: "USD", name: "", hide: [] };
+export const DEFAULT_PREFS: Prefs = { theme: "dark", currency: "USD", name: "", hide: [], on: [] };
 
 /** Reads a cookie value into preferences. Anything missing or invalid falls back to the default. */
 export function parsePrefs(raw: string | null | undefined): Prefs {
@@ -85,6 +93,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
     currency: CURRENCIES.some((c) => c.code === r.currency) ? (r.currency as string) : "USD",
     name: name.success ? name.data : "",
     hide: Array.isArray(r.hide) ? SECTIONS.map((s) => s.id).filter((id) => (r.hide as unknown[]).includes(id) && ids.includes(id)) : [],
+    on: Array.isArray(r.on) ? EXTRAS.map((x) => x.id).filter((id) => (r.on as unknown[]).includes(id)) : [],
   };
 }
 

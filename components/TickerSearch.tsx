@@ -13,13 +13,14 @@ type Option = Suggestion & { recent?: boolean };
  * Search by ticker or company name. Clicking the empty box shows recently viewed companies;
  * typing shows suggestions. Arrow keys move, Enter opens, Escape closes.
  */
-export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
+export function TickerSearch({ showRecent = true, palette = false, onGo }: { showRecent?: boolean; palette?: boolean; onGo?: () => void }) {
   const router = useRouter();
   const listId = useId();
   const { items: recent, clear } = useRecent();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
+  // In the pop-up the list is part of the panel, so it starts open and stays open.
+  const [open, setOpen] = useState(palette);
   const [results, setResults] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(-1);
@@ -59,6 +60,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
 
   const go = (symbol: string) => {
     setOpen(false);
+    onGo?.();
     router.push(`/company/${encodeURIComponent(symbol)}`);
   };
 
@@ -78,12 +80,13 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
         submit();
       }}
       noValidate
+      className={palette ? "palette-form" : undefined}
     >
       <div className="searchbox">
       <div className="search">
         <input
           className="input find"
-          data-search
+          data-search={palette ? undefined : true}
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
@@ -92,7 +95,9 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
             setActive(-1);
           }}
           onClick={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            if (!palette) setOpen(false);
+          }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -100,7 +105,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
               if (!options.length) return;
               const step = e.key === "ArrowDown" ? 1 : -1;
               setActive((i) => (i + step + options.length) % options.length);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && !palette) {
               setOpen(false);
             }
           }}
@@ -111,13 +116,13 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={listOpen && active >= 0 ? `${listId}-${active}` : undefined}
-          aria-describedby="tick-err"
+          aria-describedby={`${listId}-err`}
           maxLength={40}
           autoComplete="off"
           spellCheck={false}
           autoFocus
         />
-        <button className="btn" type="submit">Read the brief</button>
+        <button className="btn" type="submit">{palette ? "Open" : "Read the brief"}</button>
       </div>
       {listOpen ? (
         <div className="suggest">
@@ -155,7 +160,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
         </div>
       ) : null}
       </div>
-      <p className="err" id="tick-err" role="alert">{error}</p>
+      <p className="err" id={`${listId}-err`} role="alert">{error}</p>
     </form>
   );
 }

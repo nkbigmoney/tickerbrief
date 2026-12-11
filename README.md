@@ -18,7 +18,7 @@ Financial statements and earnings, made simple.
 - **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, pie charts of where the money sits by company and by sector, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Funds such as VOO or QQQ count toward the totals at their latest price, marked as a fund with no score. Stored in the browser; only tickers are sent to the server.
 - **What if I added…** In the portfolio, type a ticker and an amount of money to see how the total, the mix, the overall score and the yearly dividends would shift, and which notes would appear or go away. It is arithmetic on your own numbers; nothing is saved.
 - **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, the compare chart, portfolio charts and what-if). Saved in a browser cookie.
-- **Back up and move devices.** Settings can download the watchlist, portfolio, recently viewed list and settings as one small file, and load that file in another browser. The file goes from the browser to your own device and back; nothing is uploaded.
+- **Back up and move devices.** Settings can download the watchlist, portfolio, notes, recently viewed list and settings as one small file, and load that file in another browser. The file goes from the browser to your own device and back; nothing is uploaded.
 - **Install on your phone.** A web app manifest and icons let phones and computers add TickerBrief to the home screen and open it full-screen. There is no offline mode: numbers always come fresh from the server.
 - **Search by name.** Type "coca cola" or "KO". Common companies are matched from a built-in list; others are looked up with the data provider. Clicking the empty search bar shows recently viewed companies.
 - **Profit vs cash.** Compares each year's profit with the cash that actually came in from running the business, and shows free cash flow (cash left after spending on equipment and buildings).
@@ -32,6 +32,10 @@ Financial statements and earnings, made simple.
 - **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
 - **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
 - **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
+- **Search from anywhere.** Press Cmd+K (Ctrl+K on Windows), or use the Search button in the top bar, to look up a company from any page.
+- **Open the company's own website.** Double-click (or double-tap) the company's name at the top of its page.
+- **Save a brief as a PDF.** A Save as PDF button opens the print window with a clean, light layout made for paper.
+- **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file.
 - **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
@@ -209,6 +213,7 @@ lib/
   found.ts              turns a looked-up ticker (a company or a fund) into a holding
   backup.ts             the backup file: building it and checking one before restoring
   holdings.ts           holdings kept in the browser's local storage
+  notes.ts              private notes kept in the browser's local storage
   watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
   ratelimit.ts, validate.ts, format.ts
@@ -220,8 +225,8 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 146 unit tests: validation, rate limiting, ratios, wording, data mapping,
-                    # share-count fixes, price history, portfolio check-ups and backups
+npm test            # 149 unit tests: validation, rate limiting, ratios, wording, data mapping,
+                    # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build
 ```
