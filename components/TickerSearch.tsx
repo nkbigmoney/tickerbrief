@@ -13,14 +13,13 @@ type Option = Suggestion & { recent?: boolean };
  * Search by ticker or company name. Clicking the empty box shows recently viewed companies;
  * typing shows suggestions. Arrow keys move, Enter opens, Escape closes.
  */
-export function TickerSearch({ showRecent = true, palette = false, onGo }: { showRecent?: boolean; palette?: boolean; onGo?: () => void }) {
+export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
   const router = useRouter();
   const listId = useId();
   const { items: recent, clear } = useRecent();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  // In the pop-up the list is part of the panel, so it starts open and stays open.
-  const [open, setOpen] = useState(palette);
+  const [open, setOpen] = useState(false);
   const [results, setResults] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(-1);
@@ -60,7 +59,6 @@ export function TickerSearch({ showRecent = true, palette = false, onGo }: { sho
 
   const go = (symbol: string) => {
     setOpen(false);
-    onGo?.();
     router.push(`/company/${encodeURIComponent(symbol)}`);
   };
 
@@ -80,13 +78,12 @@ export function TickerSearch({ showRecent = true, palette = false, onGo }: { sho
         submit();
       }}
       noValidate
-      className={palette ? "palette-form" : undefined}
     >
       <div className="searchbox">
       <div className="search">
         <input
           className="input find"
-          data-search={palette ? undefined : true}
+          data-search
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
@@ -95,9 +92,7 @@ export function TickerSearch({ showRecent = true, palette = false, onGo }: { sho
             setActive(-1);
           }}
           onClick={() => setOpen(true)}
-          onBlur={() => {
-            if (!palette) setOpen(false);
-          }}
+          onBlur={() => setOpen(false)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -105,7 +100,7 @@ export function TickerSearch({ showRecent = true, palette = false, onGo }: { sho
               if (!options.length) return;
               const step = e.key === "ArrowDown" ? 1 : -1;
               setActive((i) => (i + step + options.length) % options.length);
-            } else if (e.key === "Escape" && !palette) {
+            } else if (e.key === "Escape") {
               setOpen(false);
             }
           }}
@@ -122,7 +117,7 @@ export function TickerSearch({ showRecent = true, palette = false, onGo }: { sho
           spellCheck={false}
           autoFocus
         />
-        <button className="btn" type="submit">{palette ? "Open" : "Read the brief"}</button>
+        <button className="btn" type="submit">Read the brief</button>
       </div>
       {listOpen ? (
         <div className="suggest">

@@ -36,6 +36,7 @@ export const SECTIONS = [
   { id: "hundred", where: "company", label: "Where the sales money went", hint: "the coloured bar" },
   { id: "charts", where: "company", label: "Charts", hint: "five years of sales, margins and balance sheet" },
   { id: "whatif", where: "company", label: "What if?", hint: "the sliders" },
+  { id: "index", where: "company", label: "Section index", hint: "the jump list at the edge of the page" },
   { id: "recent", where: "search", label: "Recently viewed", hint: "your last few companies, shown when you click the search bar" },
   { id: "cmpchart", where: "compare", label: "Share prices on one chart", hint: "every company starting from the same point, with live data" },
   { id: "pfcharts", where: "portfolio", label: "Portfolio pie charts", hint: "your money split by company and by sector" },

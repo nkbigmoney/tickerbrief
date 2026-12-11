@@ -3,11 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { readClientPrefs } from "@/lib/prefs";
-import { TickerSearch } from "./TickerSearch";
+import { Palette } from "./Palette";
 
 /**
  * Search from any page: press Cmd+K (Ctrl+K on Windows) or use the button in the top bar.
- * It opens the same search as the dashboard in a pop-up, and closes itself when a company is opened.
+ * The pop-up opens a company, jumps to a page, or lines companies up to compare.
  */
 export function CommandSearch() {
   const pathname = usePathname();
@@ -43,7 +43,7 @@ export function CommandSearch() {
 
   return (
     <>
-      <button type="button" className="mast-search" onClick={() => setOpen(true)} aria-label="Search for a company" aria-keyshortcuts="Meta+K Control+K">
+      <button type="button" className="mast-search" onClick={() => setOpen(true)} aria-label="Search" aria-keyshortcuts="Meta+K Control+K">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
         <span>Search</span>
         <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
@@ -51,13 +51,13 @@ export function CommandSearch() {
       <dialog
         ref={dialog}
         className="palette"
-        aria-label="Search for a company"
+        aria-label="Search"
         onClose={() => setOpen(false)}
         onClick={(e) => {
           if (e.target === dialog.current) setOpen(false); // a click on the dimmed area outside
         }}
       >
-        {open ? <TickerSearch showRecent={showRecent} palette onGo={() => setOpen(false)} /> : null}
+        {open ? <Palette showRecent={showRecent} onClose={() => setOpen(false)} /> : null}
       </dialog>
     </>
   );

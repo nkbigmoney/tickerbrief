@@ -6,6 +6,7 @@ import { buildPayouts } from "@/lib/dividends";
 import { glossary } from "@/lib/glossary";
 import { shortName } from "@/lib/metrics";
 import { cleanNotes, withNote } from "@/lib/notes";
+import { compareCommand, compareLink, matchPages, resolveName, splitNames } from "@/lib/palette";
 import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
 import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
 import type { CompanyData, Listing, YearRow } from "@/lib/types";
@@ -318,5 +319,39 @@ describe("private notes", () => {
   it("is off until switched on in settings", () => {
     expect(DEFAULT_PREFS.on).toEqual([]);
     expect(parsePrefs(JSON.stringify({ on: ["notes", "nope"] })).on).toEqual(["notes"]);
+  });
+});
+
+describe("search pop-up", () => {
+  it("finds a page once its name is clear, and leaves company searches alone", () => {
+    expect(matchPages("compare").map((p) => p.id)).toEqual(["compare"]);
+    expect(matchPages("  Port").map((p) => p.id)).toEqual(["portfolio"]);
+    expect(matchPages("vs").map((p) => p.id)).toEqual(["compare"]);
+    for (const q of ["", "co", "se", "apple", "KO"]) expect(matchPages(q)).toEqual([]);
+  });
+  it("reads the compare command and the names after it", () => {
+    expect(compareCommand("compare ")).toBe("");
+    expect(compareCommand("Compare apple, ko")).toBe("apple, ko");
+    expect(compareCommand("vs: MSFT")).toBe("MSFT");
+    for (const text of ["compare", "comparex apple", "apple, ko", ""]) expect(compareCommand(text)).toBeNull();
+    expect(splitNames("apple, ko, mic")).toEqual({ done: ["apple", "ko"], rest: "mic" });
+    expect(splitNames("apple vs coca cola")).toEqual({ done: ["apple"], rest: "coca cola" });
+    expect(splitNames("apple,, ;")).toEqual({ done: ["apple"], rest: "" });
+    expect(splitNames("coca")).toEqual({ done: [], rest: "coca" });
+  });
+  it("turns a typed name into a company, and at least two into a compare link", () => {
+    const found = [{ symbol: "KOF", name: "Coca-Cola FEMSA" }, { symbol: "KO", name: "The Coca-Cola Company" }];
+    expect(resolveName("ko", found)).toEqual({ symbol: "KO", name: "The Coca-Cola Company" });
+    expect(resolveName("coca", found)).toEqual({ symbol: "KOF", name: "Coca-Cola FEMSA" });
+    expect(resolveName("brk.b", [])).toEqual({ symbol: "BRK.B", name: "BRK.B" });
+    expect(resolveName("not a company", [])).toBeNull();
+    expect(compareLink(["AAPL"])).toBeNull();
+    expect(compareLink(["AAPL", "AAPL"])).toBeNull();
+    expect(compareLink(["AAPL", "KO", "AAPL", "BRK.B"])).toBe("/compare?t=AAPL,KO,BRK.B");
+    expect(compareLink(["A", "B", "C", "D", "E"])).toBe("/compare?t=A,B,C,D");
+  });
+  it("has a settings switch for the section index", () => {
+    expect(SECTIONS.find((s) => s.id === "index")).toMatchObject({ where: "company" });
+    expect(parsePrefs(JSON.stringify({ hide: ["index"] })).hide).toEqual(["index"]);
   });
 });

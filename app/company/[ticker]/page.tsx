@@ -16,6 +16,7 @@ import { PriceChart } from "@/components/PriceChart";
 import { Ride } from "@/components/Ride";
 import { ShareButton } from "@/components/ShareButton";
 import { RecordVisit } from "@/components/RecordVisit";
+import { SectionIndex } from "@/components/SectionIndex";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
@@ -98,7 +99,8 @@ export default async function CompanyPage({ params }: Params) {
   const prices = history ? history.map((x) => ({ d: x.d, p: x.p * priceFactor })) : null;
   const ride = prices && show("ride") ? { fall: biggestFall(prices), range: yearRange(prices), growth: growthSince(prices) } : null;
   const peHistory = prices && show("pehist") ? buildPeHistory(c, prices, m.pe) : null;
-  const nothingShown = SECTIONS.filter((s) => s.where === "company").every((s) => prefs.hide.includes(s.id));
+  // The index is a way around the page, not a part of it, so it does not count here.
+  const nothingShown = SECTIONS.filter((s) => s.where === "company" && s.id !== "index").every((s) => prefs.hide.includes(s.id));
 
   return (
     <>
@@ -150,7 +152,7 @@ export default async function CompanyPage({ params }: Params) {
       </header>
 
       {show("brief") ? (
-        <section className="brief">
+        <section className="brief" id="sec-brief" data-sec="The brief">
           <span className="kicker">The brief</span>
           <p>{summary}</p>
         </section>
@@ -159,7 +161,7 @@ export default async function CompanyPage({ params }: Params) {
       {prefs.on.includes("notes") ? <Notes symbol={c.symbol} name={c.name} /> : null}
 
       {show("about") && c.about ? (
-        <section className="sec">
+        <section className="sec" id="sec-about" data-sec="About">
           <div className="sec-head">
             <h2>About {short}</h2>
             <p>What the company does, and a few facts about it.</p>
@@ -169,7 +171,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("changes") && changes ? (
-        <section className="sec">
+        <section className="sec" id="sec-changes" data-sec="What changed">
           <div className="sec-head">
             <h2>What changed since {changes.since}</h2>
             <p>The {changes.latest} annual report next to the one before it.</p>
@@ -179,7 +181,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("strength") ? (
-        <section className="sec">
+        <section className="sec" id="sec-strength" data-sec="Buy strength">
           <div className="sec-head">
             <h2>Buy strength right now</h2>
             <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
@@ -189,7 +191,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("scorecard") ? (
-        <section className="sec">
+        <section className="sec" id="sec-scorecard" data-sec="Scorecard">
           <div className="sec-head">
             <h2>Scorecard</h2>
             <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
@@ -199,7 +201,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("flags") ? (
-        <section className="sec">
+        <section className="sec" id="sec-flags" data-sec="Warning signs">
           <div className="sec-head">
             <h2>Warning signs</h2>
             <p>Patterns across the last {c.years.length === 1 ? "year" : `${c.years.length} years`} that are easy to miss in a single report. Reasons to dig deeper, not verdicts.</p>
@@ -209,7 +211,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("price") && prices ? (
-        <section className="sec">
+        <section className="sec" id="sec-price" data-sec="Share price">
           <div className="sec-head">
             <h2>Share price</h2>
             <p>What the market has paid for one share, day by day. Hover or tap the line for a date.</p>
@@ -219,7 +221,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {ride && (ride.fall || ride.range || ride.growth) ? (
-        <section className="sec">
+        <section className="sec" id="sec-ride" data-sec="Ups and downs">
           <div className="sec-head">
             <h2>Ups and downs</h2>
             <p>How rough the ride has been for someone holding the shares over the last few years.</p>
@@ -229,7 +231,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {peHistory ? (
-        <section className="sec">
+        <section className="sec" id="sec-pehist" data-sec="P/E history">
           <div className="sec-head">
             <h2>Price compared with profit, through the years</h2>
             <p>The P/E from the scorecard, worked out at the end of each financial year and again today.</p>
@@ -239,7 +241,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("cash") && cash ? (
-        <section className="sec">
+        <section className="sec" id="sec-cash" data-sec="Profit vs cash">
           <div className="sec-head">
             <h2>Profit vs cash</h2>
             <p>Profit is worked out by accountants. Cash is what actually came in. Healthy businesses usually turn most of their profit into cash.</p>
@@ -249,7 +251,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("dividends") && (dividends || payouts) ? (
-        <section className="sec">
+        <section className="sec" id="sec-dividends" data-sec="Dividends">
           <div className="sec-head">
             <h2>{payouts ? "Dividends and buybacks" : "Dividends"}</h2>
             <p>
@@ -264,7 +266,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("hundred") ? (
-        <section className="sec">
+        <section className="sec" id="sec-hundred" data-sec="Where sales went">
           <div className="sec-head">
             <h2>Where {sym}100 of sales went</h2>
             <p>{last.year}, scaled so the whole year&apos;s sales equal {sym}100.</p>
@@ -274,7 +276,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("charts") ? (
-        <section className="sec">
+        <section className="sec" id="sec-charts" data-sec="Charts">
           <div className="sec-head">
             <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
             <p>Hover or tap a bar for exact figures.</p>
@@ -284,7 +286,7 @@ export default async function CompanyPage({ params }: Params) {
       ) : null}
 
       {show("whatif") ? (
-        <section className="sec no-print">
+        <section className="sec no-print" id="sec-whatif" data-sec="What if?">
           <div className="sec-head">
             <h2>What if?</h2>
             <p>Drag the assumptions and see what they imply. A way to learn what moves a valuation.</p>
@@ -306,6 +308,7 @@ export default async function CompanyPage({ params }: Params) {
         </p>
       ) : null}
       <Disclaimer />
+      {show("index") ? <SectionIndex /> : null}
     </>
   );
 }
