@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
+import { Intro } from "@/components/Intro";
 import { Masthead } from "@/components/Masthead";
 import { Motion } from "@/components/Motion";
 import { getPrefs } from "@/lib/prefs-server";
@@ -36,8 +37,9 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = await getPrefs();
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <body>
+        <Intro />
         <div className="bg-grid" aria-hidden="true" />
         <Masthead />
         <main className="wrap">{children}</main>
