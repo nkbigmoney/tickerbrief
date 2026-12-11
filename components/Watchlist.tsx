@@ -9,7 +9,7 @@ export function Watchlist() {
   if (!ready) return <section className="watch" aria-busy="true" />;
 
   return (
-    <section className="watch" aria-label="Watchlist">
+    <section className={items.length === 0 ? "watch none" : "watch"} aria-label="Watchlist">
       <div className="watch-head">
         <h2>Watchlist</h2>
         {items.length >= 2 ? (

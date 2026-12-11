@@ -37,7 +37,7 @@ export default async function Home() {
           <a className="btn lg ghost" href="#how">How it works</a>
         </div>
         <p className="hero-try">
-          No account needed to look around. Open a sample brief:{" "}
+          {session?.user ? "Or open a sample brief:" : "No account needed to look around. Open a sample brief:"}{" "}
           {samples.map((c, i) => (
             <Fragment key={c.symbol}>
               {i > 0 ? " · " : ""}

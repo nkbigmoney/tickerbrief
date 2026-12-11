@@ -19,14 +19,14 @@ export async function Masthead() {
   return (
     <header className="mast">
       <div className="wrap mast-in">
-        <Link href={user ? "/dashboard" : "/"} className="brand">
+        <Link href={user ? "/dashboard" : "/"} className="brand" aria-label={user ? "TickerBrief dashboard" : "TickerBrief home"}>
           <LogoMark />
           <span>Ticker<span className="brand-b">Brief</span></span>
         </Link>
         <nav className="mast-right">
           {user ? (
             <>
-              <Link href="/dashboard" className="navlink">Dashboard</Link>
+              <Link href="/dashboard" className="navlink hide-xs">Dashboard</Link>
               <Link href="/compare" className="navlink">Compare</Link>
               <Link href="/portfolio" className="navlink">Portfolio</Link>
               <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
