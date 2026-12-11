@@ -752,6 +752,11 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 .set-key-now { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14.5px; color: var(--soft); margin-bottom: 12px; }
 .set-key-now code { font-family: var(--mono, ui-monospace, monospace); color: var(--text); }
 .set-key-now .btn { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+.set-key-how { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.set-key-how h3 { font-size: 14.5px; font-weight: 560; margin-bottom: 10px; }
+.set-key-how ol { list-style: decimal; padding-left: 20px; }
+.set-key-how a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.set-key-how .set-key-note { margin-top: 10px; }
 .set-key-note { font-size: 13px; color: var(--faint); max-width: 46em; margin-top: 4px; }
 .set-head p a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 

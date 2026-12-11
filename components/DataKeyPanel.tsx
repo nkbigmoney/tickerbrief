@@ -73,6 +73,25 @@ export function DataKeyPanel({ saved }: { saved: string | null }) {
       <p className={msg && !msg.ok ? "err" : "set-ok"} role="status">
         {msg?.text ?? ""}
       </p>
+      <div className="set-key-how">
+        <h3>How to get a key</h3>
+        <ol className="set-steps">
+          <li>
+            Go to{" "}
+            <a href="https://site.financialmodelingprep.com/developer/docs" target="_blank" rel="noopener noreferrer">financialmodelingprep.com</a>{" "}
+            and press <b>Sign Up</b>. The free plan needs an email address and no card.
+          </li>
+          <li>Confirm your email if it asks you to, then sign in.</li>
+          <li>
+            Open your <b>Dashboard</b> there. Your key is the long run of letters and numbers under <b>API Keys</b>.
+          </li>
+          <li>Copy it, paste it into the box above and press <b>Save key</b>.</li>
+        </ol>
+        <p className="set-key-note">
+          The free plan gives 250 requests a day. Opening a company you have not looked at recently uses about five, and a fund uses one, so that is
+          roughly 50 companies a day. The count starts again each day.
+        </p>
+      </div>
       <p className="set-key-note">
         The key is tried once when you save it, then kept in this browser in a form the page cannot read back. It is sent to TickerBrief only to fetch
         your data, and is never stored there, shown again or put in a backup file.
