@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { hasLiveKey, searchCompanies } from "@/lib/company";
+import { liveAvailable, searchCompanies } from "@/lib/company";
 import { DEMO } from "@/lib/demo-data";
 import { POPULAR } from "@/lib/popular";
 import { searchLimiter } from "@/lib/ratelimit";
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   }
 
   // Demo mode only covers the sample companies, so only suggest those.
-  if (!hasLiveKey()) return NextResponse.json({ results: rankLocal(q, DEMO_LIST) }, { headers });
+  if (!(await liveAvailable())) return NextResponse.json({ results: rankLocal(q, DEMO_LIST) }, { headers });
 
   const local = rankLocal(q, POPULAR);
   // Only ask the provider when the built-in list comes up short, to protect the daily quota.

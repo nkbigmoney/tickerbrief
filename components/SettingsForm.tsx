@@ -6,8 +6,9 @@ import { CURRENCIES, SECTION_GROUPS, SECTIONS, writeClientPrefs, type Prefs, typ
 import { currencySymbol } from "@/lib/format";
 import { guestNameSchema } from "@/lib/validate";
 import { BackupPanel } from "./BackupPanel";
+import { DataKeyPanel } from "./DataKeyPanel";
 
-export function SettingsForm({ initial, signedInName }: { initial: Prefs; signedInName: string }) {
+export function SettingsForm({ initial, signedInName, dataKey }: { initial: Prefs; signedInName: string; dataKey: string | null }) {
   const router = useRouter();
   const [prefs, setPrefs] = useState<Prefs>(initial);
   const [name, setName] = useState(initial.name);
@@ -108,6 +109,8 @@ export function SettingsForm({ initial, signedInName }: { initial: Prefs; signed
           </div>
         ))}
       </section>
+
+      <DataKeyPanel saved={dataKey} />
 
       <BackupPanel
         prefs={prefs}

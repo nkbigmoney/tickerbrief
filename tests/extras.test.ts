@@ -9,6 +9,7 @@ import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing
 import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
 import { buildQuiz, QUIZ_LENGTH } from "@/lib/quiz";
 import type { CompanyData, Listing, YearRow } from "@/lib/types";
+import { cleanKey, maskKey } from "@/lib/userkey";
 
 const B = 1e9;
 const ADVICE = /\b(sell|recommend|you should|undervalued|overvalued|bargain)\b|NaN|undefined|Infinity/i;
@@ -354,5 +355,21 @@ describe("settings switches for the new sections", () => {
   });
   it("remembers them when switched off", () => {
     expect(parsePrefs(JSON.stringify({ hide: ["pfwhatif", "about", "cmpchart", "nope"] })).hide).toEqual(["about", "cmpchart", "pfwhatif"]);
+  });
+});
+
+describe("a visitor's own data key", () => {
+  it("accepts a plain run of letters and numbers, trimmed", () => {
+    expect(cleanKey("  AbCdEfGhIjKlMnOpQrStUvWxYz012345 ")).toBe("AbCdEfGhIjKlMnOpQrStUvWxYz012345");
+  });
+  it("turns away anything that could not be a key", () => {
+    for (const bad of [undefined, null, 42, "", "short", "has spaces in the middle of it all", "x".repeat(65), "abc&apikey=other1234567890", "key\nwith\nlines1234567890"]) {
+      expect(cleanKey(bad)).toBeNull();
+    }
+  });
+  it("shows only the last four characters", () => {
+    const masked = maskKey("AbCdEfGhIjKlMnOpQrStUvWxYz012345");
+    expect(masked).toBe("••••2345");
+    expect(masked).not.toContain("AbCd");
   });
 });

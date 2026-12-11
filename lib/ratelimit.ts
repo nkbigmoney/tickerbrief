@@ -38,3 +38,5 @@ export const shareLimiter = createRateLimiter(20, 60_000);
 export const shareGlobalLimiter = createRateLimiter(600, 60 * 60_000);
 /** Sign-in attempts: 20 a minute per IP address. */
 export const signinLimiter = createRateLimiter(20, 60_000);
+/** Saving your own data key in Settings: 6 tries a minute per signed-in user. */
+export const keyLimiter = createRateLimiter(6, 60_000);

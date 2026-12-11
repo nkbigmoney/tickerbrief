@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { TickerSearch } from "@/components/TickerSearch";
 import { Watchlist } from "@/components/Watchlist";
-import { hasLiveKey } from "@/lib/company";
+import { liveAvailable } from "@/lib/company";
 import { DEMO } from "@/lib/demo-data";
 import { getPrefs } from "@/lib/prefs-server";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const session = await auth();
   if (!session?.user) redirect("/signin");
-  const live = hasLiveKey();
+  const live = await liveAvailable();
   const prefs = await getPrefs();
   const first = (prefs.name || (session.user.name ?? "")).split(" ")[0];
 
@@ -44,8 +44,8 @@ export default async function Dashboard() {
             <>Live data is on. Statements come from Financial Modeling Prep and are cached for six hours.</>
           ) : (
             <>
-              Demo mode: no market-data key is set, so only the four sample companies above work. Add{" "}
-              <code>FMP_API_KEY</code> to your environment to look up any public company.
+              Demo mode: no market-data key is set, so only the four sample companies above work. Add your own free key in{" "}
+              <Link href="/settings">Settings</Link> to look up any public company.
             </>
           )}
         </p>

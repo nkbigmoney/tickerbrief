@@ -1,0 +1,82 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { removeDataKey, saveDataKey, type KeyResult } from "@/app/settings/actions";
+
+/**
+ * Optional: use your own Financial Modeling Prep key instead of the one the site shares between everyone.
+ * `saved` is the masked key ("••••abcd") when one is already stored, never the key itself.
+ */
+export function DataKeyPanel({ saved }: { saved: string | null }) {
+  const router = useRouter();
+  const [current, setCurrent] = useState(saved);
+  const [value, setValue] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, start] = useTransition();
+
+  const run = (job: () => Promise<KeyResult>) =>
+    start(async () => {
+      try {
+        const r = await job();
+        setMsg({ ok: r.ok, text: r.text });
+        if (r.ok) {
+          setCurrent(r.saved);
+          setValue("");
+          router.refresh();
+        }
+      } catch {
+        setMsg({ ok: false, text: "That did not go through. Try again." });
+      }
+    });
+
+  return (
+    <section className="set">
+      <div className="set-head">
+        <h2>Your own data key</h2>
+        <p>
+          Optional. Everyone on TickerBrief shares one free allowance of company lookups a day. Add your own free key from{" "}
+          <a href="https://site.financialmodelingprep.com/developer/docs" target="_blank" rel="noopener noreferrer">Financial Modeling Prep</a>{" "}
+          and your lookups come out of your own allowance instead.
+        </p>
+      </div>
+      {current && (
+        <p className="set-key-now">
+          Using your key <code>{current}</code>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => run(removeDataKey)}>
+            Remove it
+          </button>
+        </p>
+      )}
+      <form
+        className="set-name"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => saveDataKey(value));
+        }}
+      >
+        <input
+          className="input"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={80}
+          aria-label="Financial Modeling Prep key"
+          placeholder={current ? "Paste a different key" : "Paste your key"}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <button type="submit" className="btn" disabled={busy || value.trim() === ""}>
+          {busy ? "Checking…" : "Save key"}
+        </button>
+      </form>
+      <p className={msg && !msg.ok ? "err" : "set-ok"} role="status">
+        {msg?.text ?? ""}
+      </p>
+      <p className="set-key-note">
+        The key is tried once when you save it, then kept in this browser in a form the page cannot read back. It is sent to TickerBrief only to fetch
+        your data, and is never stored there, shown again or put in a backup file.
+      </p>
+    </section>
+  );
+}

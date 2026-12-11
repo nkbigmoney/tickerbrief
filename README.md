@@ -89,6 +89,8 @@ The free plan allows 250 requests a day and up to five years of annual statement
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
+Visitors can also add their own key under **Settings → Your own data key**. It is checked once, kept in an http-only cookie in their browser, and used on the server for their lookups only, so they spend their own allowance instead of the site's. It is never stored on the server or included in a backup file.
+
 ### Sign-in
 
 - **Guest** (`ENABLE_GUEST_LOGIN=true`): visitors type a display name and get an 8-hour session. No password, no stored accounts. Set it to `false` if you want only real accounts.
@@ -221,7 +223,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 151 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 154 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and the quiz
 npm run typecheck
 npm run build

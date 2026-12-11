@@ -1,10 +1,12 @@
 import "server-only";
+import { cookies } from "next/headers";
 import type { About, CompanyData, Listing, YearRow } from "./types";
 import { DEMO, DEMO_TICKERS } from "./demo-data";
 import type { Suggestion } from "./search";
 import { localPeers, nameOf, type Peer } from "./peers";
 import { thinPrices, type PricePoint } from "./prices";
 import { alignShares } from "./shares";
+import { cleanKey, KEY_COOKIE } from "./userkey";
 
 const BASE = "https://financialmodelingprep.com/stable";
 const PLACEHOLDERS = new Set(["", "your_fmp_api_key_here", "demo", "changeme", "replace_me"]);
@@ -22,10 +24,52 @@ const MSG = {
   plan: "This company is not covered by the free data plan.",
   key: "The market-data service rejected this site's API key. The site owner needs to check FMP_API_KEY.",
   down: "The market-data service is having trouble. Try again in a minute.",
+  ownLimit: "Your own data key has reached its limit for today. Try again tomorrow, or remove the key in Settings to use the site's.",
+  ownKey: "The market-data service rejected your own data key. Check it in Settings, or remove it there to use the site's.",
 };
 
 export function hasLiveKey(): boolean {
   return !PLACEHOLDERS.has((process.env.FMP_API_KEY ?? "").trim().toLowerCase());
+}
+
+/** The visitor's own key from their cookie. Null when they have not added one, or outside a request. */
+async function ownKey(): Promise<string | null> {
+  try {
+    return cleanKey((await cookies()).get(KEY_COOKIE)?.value);
+  } catch {
+    return null;
+  }
+}
+
+/** The visitor's own key when they have one, otherwise the site's. */
+async function keyInUse(): Promise<{ key: string; own: boolean }> {
+  const own = await ownKey();
+  return own ? { key: own, own: true } : { key: (process.env.FMP_API_KEY ?? "").trim(), own: false };
+}
+
+/** True when live data can be fetched for this visitor: with the site's key or their own. */
+export async function liveAvailable(): Promise<boolean> {
+  return hasLiveKey() || (await ownKey()) !== null;
+}
+
+/** Try a key once, uncached, before it is saved. Costs one request of that key's allowance. */
+export async function checkKey(key: string): Promise<"ok" | "rejected" | "limit" | "down"> {
+  try {
+    const url = new URL(`${BASE}/profile`);
+    url.searchParams.set("symbol", "AAPL");
+    url.searchParams.set("apikey", key);
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
+    if (res.status === 429) return "limit";
+    if (res.status === 401 || res.status === 403) return "rejected";
+    if (!res.ok) return "down";
+    const json: unknown = await res.json();
+    if (Array.isArray(json)) return json.length ? "ok" : "down";
+    const detail = typeof json === "object" && json !== null ? String((json as Record<string, unknown>)["Error Message"] ?? "") : "";
+    if (/limit/i.test(detail)) return "limit";
+    return /api ?key/i.test(detail) ? "rejected" : "down";
+  } catch {
+    return "down";
+  }
 }
 
 type Rec = Record<string, unknown>;
@@ -41,25 +85,28 @@ async function fmp(path: string, params: Record<string, string>): Promise<Rec[]>
   const url = new URL(`${BASE}/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   // The key is attached here, on the server, and nowhere else. It is never sent to the browser or logged.
-  url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+  const { key, own } = await keyInUse();
+  url.searchParams.set("apikey", key);
+  const limitMsg = own ? MSG.ownLimit : MSG.limit;
+  const keyMsg = own ? MSG.ownKey : MSG.key;
 
   const res = await fetch(url, {
     next: { revalidate: 60 * 60 * 6 }, // annual statements rarely change; cache 6h to protect the free quota
     signal: AbortSignal.timeout(8000),
     headers: { accept: "application/json" },
   });
-  if (res.status === 429) throw new CompanyError(MSG.limit, 503);
+  if (res.status === 429) throw new CompanyError(limitMsg, 503);
   if (res.status === 402) throw new CompanyError(MSG.plan, 404);
-  if (res.status === 401 || res.status === 403) throw new CompanyError(MSG.key, 502);
+  if (res.status === 401 || res.status === 403) throw new CompanyError(keyMsg, 502);
   if (!res.ok) throw new CompanyError(MSG.down, 502);
 
   const json: unknown = await res.json();
   if (Array.isArray(json)) return json.filter(isRec);
   // Some failures arrive as HTTP 200 with an { "Error Message": "..." } body.
   const detail = isRec(json) ? String(json["Error Message"] ?? json["error"] ?? "") : "";
-  if (/limit/i.test(detail)) throw new CompanyError(MSG.limit, 503);
+  if (/limit/i.test(detail)) throw new CompanyError(limitMsg, 503);
   if (/premium|subscription|special endpoint|upgrade/i.test(detail)) throw new CompanyError(MSG.plan, 404);
-  if (/api ?key/i.test(detail)) throw new CompanyError(MSG.key, 502);
+  if (/api ?key/i.test(detail)) throw new CompanyError(keyMsg, 502);
   throw new CompanyError(MSG.down, 502);
 }
 
@@ -248,10 +295,10 @@ async function fetchLive(symbol: string): Promise<CompanyData> {
 /** Symbol must already be validated with parseTicker(). */
 export async function getCompany(symbol: string): Promise<CompanyData> {
   const demo = DEMO[symbol];
-  if (!hasLiveKey()) {
+  if (!(await liveAvailable())) {
     if (demo) return demo;
     throw new CompanyError(
-      `TickerBrief is running in demo mode, which covers ${DEMO_TICKERS.join(", ")}. The site owner can add a market-data key to look up ${symbol}.`,
+      `TickerBrief is running in demo mode, which covers ${DEMO_TICKERS.join(", ")}. Add your own free data key in Settings to look up ${symbol}.`,
       404,
     );
   }
@@ -273,12 +320,12 @@ const US_EXCHANGES = new Set(["NASDAQ", "NYSE", "AMEX"]);
  * Any failure returns an empty list: search is a convenience, never a blocker.
  */
 export async function searchCompanies(query: string): Promise<Suggestion[]> {
-  if (!hasLiveKey()) return [];
+  if (!(await liveAvailable())) return [];
   try {
     const url = new URL(`${BASE}/search-name`);
     url.searchParams.set("query", query);
     url.searchParams.set("limit", "20");
-    url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+    url.searchParams.set("apikey", (await keyInUse()).key);
     const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 }, signal: AbortSignal.timeout(5000), headers: { accept: "application/json" } });
     if (!res.ok) return [];
     const json: unknown = await res.json();
@@ -302,7 +349,7 @@ async function optional(path: string, params: Record<string, string>, revalidate
   try {
     const url = new URL(`${BASE}/${path}`);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    url.searchParams.set("apikey", (process.env.FMP_API_KEY ?? "").trim());
+    url.searchParams.set("apikey", (await keyInUse()).key);
     const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(ms), headers: { accept: "application/json" } });
     return res.ok ? await res.json() : null;
   } catch {
@@ -318,7 +365,7 @@ const TICKER = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
  * so only those are offered.
  */
 export async function getPeers(symbol: string): Promise<Peer[]> {
-  if (!hasLiveKey()) return localPeers(symbol, 10).filter((p) => p.symbol in DEMO).slice(0, 3);
+  if (!(await liveAvailable())) return localPeers(symbol, 10).filter((p) => p.symbol in DEMO).slice(0, 3);
   const local = localPeers(symbol, 3);
   if (local.length) return local;
   const json = await optional("stock-peers", { symbol }, 60 * 60 * 24);
@@ -338,7 +385,7 @@ export async function getPeers(symbol: string): Promise<Peer[]> {
 
 /** Daily closing prices for about five years, thinned out for the chart. Null in demo mode or on any failure. */
 export async function getPriceHistory(symbol: string): Promise<PricePoint[] | null> {
-  if (!hasLiveKey()) return null;
+  if (!(await liveAvailable())) return null;
   const from = new Date(Date.now() - (5 * 365 + 7) * 86_400_000).toISOString().slice(0, 10);
   const json = await optional("historical-price-eod/light", { symbol, from }, 60 * 60 * 6, 8000);
   const rows: unknown[] = Array.isArray(json) ? json : isRec(json) && Array.isArray(json.historical) ? json.historical : [];

@@ -749,6 +749,11 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 .backup-confirm b { font-weight: 560; color: var(--text); }
 .set-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14.5px; color: var(--soft); max-width: 46em; }
 .set-steps b { font-weight: 560; color: var(--text); }
+.set-key-now { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14.5px; color: var(--soft); margin-bottom: 12px; }
+.set-key-now code { font-family: var(--mono, ui-monospace, monospace); color: var(--text); }
+.set-key-now .btn { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+.set-key-note { font-size: 13px; color: var(--faint); max-width: 46em; margin-top: 4px; }
+.set-head p a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Home: sample briefs */
 .hero-try { margin-top: 22px; font-size: 14px; color: var(--muted); }
