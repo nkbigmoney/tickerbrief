@@ -106,7 +106,7 @@ export default async function CompanyPage({ params }: Params) {
         </span>
         <h1>{c.name}</h1>
         <div className="facts">
-          {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(" · ")}</span> : null}
+          {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
           <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
           <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
           <span>Latest report <b>{last.year}</b></span>

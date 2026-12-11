@@ -27,7 +27,7 @@ export default async function PortfolioPage({ searchParams }: Props) {
           <Link href="/dashboard">Dashboard</Link> / Portfolio
         </span>
         <h1>Your portfolio</h1>
-        <p className="source">
+        <p className="co-lede">
           Enter what you own to see what it is worth, how strong each holding looks, and what stands out across the whole
           lot. Funds such as VOO or QQQ count too.
         </p>

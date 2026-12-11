@@ -4,21 +4,24 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief, .strength, .cmp, .about, .ride-tiles > *, .quiz-card";
-const COUNTERS = ".card .val";
+const COUNTERS = ".card .val, .strength-score";
 
 function countUp(el: HTMLElement) {
-  const final = el.textContent ?? "";
+  // The number is the element's own text; a unit beside it (the "/100" of the score) is left alone.
+  const node = Array.from(el.childNodes).find((n) => n.nodeType === Node.TEXT_NODE && /\d/.test(n.textContent ?? ""));
+  if (!node || (el.children.length && !el.matches(".strength-score"))) return;
+  const final = node.textContent ?? "";
   const m = final.match(/-?\d[\d,]*\.?\d*/);
-  if (!m || el.children.length) return;
+  if (!m) return;
   const target = parseFloat(m[0].replace(/,/g, ""));
   const decimals = (m[0].split(".")[1] ?? "").length;
   const start = performance.now();
-  const dur = 900;
+  const dur = el.matches(".strength-score") ? 1400 : 900;
   const step = (t: number) => {
     const p = Math.min(1, (t - start) / dur);
     const eased = 1 - Math.pow(1 - p, 3);
     const v = (target * eased).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    el.textContent = p < 1 ? final.replace(m[0], v) : final;
+    node.textContent = p < 1 ? final.replace(m[0], v) : final;
     if (p < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -47,7 +50,7 @@ export function Motion() {
         if (seen.has(el)) return;
         seen.add(el);
         const i = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
-        el.style.setProperty("--d", `${Math.min(i, 8) * 70}ms`);
+        el.style.setProperty("--d", `${Math.min(i, 5) * 60}ms`);
         el.classList.add("reveal");
         io.observe(el);
       });

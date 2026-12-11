@@ -94,28 +94,34 @@ export default async function Home() {
 
       <section className="features" id="how">
         <div className="sec-intro">
-          <span className="kicker">How it works</span>
           <h2>Built to explain, not to sell you a trade.</h2>
         </div>
         <div className="bento">
           <div className="feat">
-            <span className="feat-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></svg>
-            </span>
+            <div className="feat-demo" aria-hidden="true">
+              <span className="grade good">Very profitable</span>
+              <span>Coca-Cola kept about $23 of every $100 in sales.</span>
+            </div>
             <b>Graded, with the reason</b>
             <p>Each ratio gets a grade and one sentence about this company, such as how many dollars of every $100 in sales end up as profit.</p>
           </div>
           <div className="feat">
-            <span className="feat-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M5 19v-7M11 19V5M17 19v-5M3 19h18" /></svg>
-            </span>
+            <div className="feat-demo feat-bars" aria-hidden="true">
+              {[52, 61, 58, 74, 88].map((h, i) => (
+                <i key={i} style={{ height: `${h}%` }} />
+              ))}
+            </div>
             <b>Five years on one page</b>
             <p>Sales, profit, margins and the balance sheet side by side, labelled in everyday words instead of accounting terms.</p>
           </div>
           <div className="feat">
-            <span className="feat-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M3 7h12M19 7h2M3 17h4M11 17h10" /><circle cx="17" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
-            </span>
+            <div className="feat-demo" aria-hidden="true">
+              <span className="feat-demo-row">
+                <span>Sales grow each year by</span>
+                <b>8%</b>
+              </span>
+              <span className="feat-track"><i /></span>
+            </div>
             <b>Assumptions you can drag</b>
             <p>Move growth, margin and P/E sliders and watch the arithmetic change. Learn what drives a valuation without being told what to buy.</p>
           </div>
