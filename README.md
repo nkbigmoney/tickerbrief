@@ -32,7 +32,8 @@ Financial statements and earnings, made simple.
 - **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
 - **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
 - **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
-- **Search from anywhere.** Press Cmd+K (Ctrl+K on Windows), or use the Search button in the top bar, to look up a company from any page.
+- **Search from anywhere.** Press Cmd+K (Ctrl+K on Windows), or use the Search button in the top bar, to look up a company from any page. Type a page's name (portfolio, settings, glossary) to jump there, or type "compare" and then two to four companies with commas between them to open them side by side.
+- **Section index.** A jump list for the company page: a rail at the right edge on wide screens, a Sections button in the corner on phones. It can be switched off in Settings.
 - **Open the company's own website.** Double-click (or double-tap) the company's name at the top of its page.
 - **Save a brief as a PDF.** A Save as PDF button opens the print window with a clean, light layout made for paper.
 - **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file.
@@ -214,6 +215,7 @@ lib/
   backup.ts             the backup file: building it and checking one before restoring
   holdings.ts           holdings kept in the browser's local storage
   notes.ts              private notes kept in the browser's local storage
+  palette.ts            the search pop-up's page jumps and compare command
   watchlist.ts          watchlist kept in the browser's local storage
   guard.ts              sign-in check, validation and rate limiting for every lookup
   ratelimit.ts, validate.ts, format.ts
@@ -225,7 +227,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 149 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 153 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build
