@@ -15,11 +15,22 @@ export function CommandSearch() {
   const [open, setOpen] = useState(false);
   const [showRecent, setShowRecent] = useState(true);
   const [mac, setMac] = useState(true);
+  const downOutside = useRef(false);
+  /** Was this pointer event on the dimmed area outside the panel? The panel's own padding does not count. */
+  const outside = (e: React.MouseEvent | React.PointerEvent) => {
+    const d = dialog.current;
+    if (!d || e.target !== d) return false;
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
 
   useEffect(() => {
-    setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    setMac(isMac);
     function onKey(e: KeyboardEvent) {
-      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      // Cmd+K on a Mac, Ctrl+K elsewhere. On a Mac, Ctrl+K stays the text-editing shortcut it already is.
+      const combo = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+      if (e.key.toLowerCase() !== "k" || !combo || e.altKey || e.shiftKey) return;
       e.preventDefault();
       setOpen((o) => !o);
     }
@@ -53,8 +64,13 @@ export function CommandSearch() {
         className="palette"
         aria-label="Search"
         onClose={() => setOpen(false)}
+        onPointerDown={(e) => {
+          downOutside.current = outside(e);
+        }}
         onClick={(e) => {
-          if (e.target === dialog.current) setOpen(false); // a click on the dimmed area outside
+          // Only a click that both started and ended on the dimmed area outside closes it, so selecting text by dragging past the edge does not.
+          if (downOutside.current && outside(e)) setOpen(false);
+          downOutside.current = false;
         }}
       >
         {open ? <Palette showRecent={showRecent} onClose={() => setOpen(false)} /> : null}

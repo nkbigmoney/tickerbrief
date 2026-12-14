@@ -7,8 +7,7 @@ const EVERY_MS = 4200;
 const FADE_MS = 260;
 
 /**
- * The pill above the home page headline: a glowing green dot and a light-hearted status line,
- * like a "thinking…" indicator. It starts on the line the server picked (so the first paint matches),
+ * The small line above the home page headline: a light-hearted status line about reading accounts. It starts on the line the server picked (so the first paint matches),
  * then moves to a new random line every few seconds. It holds still for people who prefer reduced motion.
  */
 export function QuipPill({ start }: { start: number }) {
@@ -34,7 +33,6 @@ export function QuipPill({ start }: { start: number }) {
 
   return (
     <span className="pill">
-      <i aria-hidden="true" />
       <span className={`quip${fading ? " out" : ""}`}>{QUIPS[index] ?? QUIPS[0]}</span>
     </span>
   );

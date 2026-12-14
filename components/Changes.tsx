@@ -1,4 +1,8 @@
 import type { Changes as ChangesView } from "@/lib/changes";
+import { Term } from "./Term";
+
+/** The glossary entry behind each figure. */
+const GLOSSARY: Record<string, string> = { sales: "revenue", profit: "net-income", margin: "margin", debt: "debt", cash: "ocf", shares: "dilution", dividend: "dividend" };
 
 function Arrow({ direction }: { direction: "up" | "down" | "flat" }) {
   return (
@@ -16,7 +20,7 @@ export function Changes({ view }: { view: ChangesView }) {
       <ul className="chg-list">
         {view.items.map((i) => (
           <li key={i.id}>
-            <span className="chg-label">{i.label}</span>
+            <span className="chg-label">{GLOSSARY[i.id] ? <Term id={GLOSSARY[i.id]}>{i.label}</Term> : i.label}</span>
             <span className="chg-to">{i.to}</span>
             <span className={`chg-delta ${i.tone}`}>
               <Arrow direction={i.direction} />

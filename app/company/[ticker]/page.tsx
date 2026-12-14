@@ -17,6 +17,7 @@ import { Ride } from "@/components/Ride";
 import { ShareButton } from "@/components/ShareButton";
 import { RecordVisit } from "@/components/RecordVisit";
 import { SectionIndex } from "@/components/SectionIndex";
+import { Term } from "@/components/Term";
 import { Charts } from "@/components/Charts";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Hundred } from "@/components/Hundred";
@@ -53,7 +54,6 @@ export default async function CompanyPage({ params }: Params) {
     if (l) {
       return (
         <section className="errbox">
-          <span className="kicker">{l.fund ? "Fund" : "No annual reports"} · {l.symbol}</span>
           <h1>{l.fund ? `${l.name} is a fund, so there is no brief.` : `There are no annual reports to read for ${l.name}.`}</h1>
           <p>
             {l.fund
@@ -70,8 +70,7 @@ export default async function CompanyPage({ params }: Params) {
     }
     return (
       <section className="errbox">
-        <span className="kicker">{result.status === 429 ? "Slow down" : result.status === 400 ? "Check the ticker" : "No brief available"}</span>
-        <h1>{result.status === 429 ? "That was a lot of lookups." : "We could not put this brief together."}</h1>
+        <h1>{result.status === 429 ? "Too many lookups in a row" : result.status === 400 ? "That ticker doesn't look right" : "This brief isn't available"}</h1>
         <p>{result.message}</p>
         <Link className="btn" href="/dashboard">Back to the dashboard</Link>
       </section>
@@ -113,8 +112,8 @@ export default async function CompanyPage({ params }: Params) {
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
           <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
-          <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
-          <span>Latest report <b>{last.year}</b></span>
+          <span><Term id="market-cap">Company value</Term> <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
+          <span><Term id="fiscal-year">Latest report</Term> <b>{last.year}</b></span>
         </div>
         <div className="co-actions">
           <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={c.currency} score={strength.score} label={strength.label} tone={strength.tone} />
@@ -194,7 +193,7 @@ export default async function CompanyPage({ params }: Params) {
         <section className="sec" id="sec-scorecard" data-sec="Scorecard">
           <div className="sec-head">
             <h2>Scorecard</h2>
-            <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Click a title to read about the term on Wikipedia.</p>
+            <p>Six measures from the latest annual report, each with a grade, a plain-English reading and a question to dig into. Point at or tap a title to see what it means.</p>
           </div>
           <ScoreCards items={scorecard} />
         </section>
@@ -278,7 +277,7 @@ export default async function CompanyPage({ params }: Params) {
       {show("charts") ? (
         <section className="sec" id="sec-charts" data-sec="Charts">
           <div className="sec-head">
-            <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} at a glance</h2>
+            <h2>{["", "One year", "Two years", "Three years", "Four years", "Five years"][c.years.length] ?? `${c.years.length} years`} of results</h2>
             <p>Hover or tap a bar for exact figures.</p>
           </div>
           <Charts years={c.years} currency={c.currency} />

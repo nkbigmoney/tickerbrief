@@ -63,7 +63,7 @@ export function SettingsForm({ initial, signedInName, dataKey }: { initial: Pref
         <select className="input set-select" aria-label="Display currency" value={prefs.currency} onChange={(e) => apply({ currency: e.target.value })}>
           {CURRENCIES.map((c) => (
             <option key={c.code} value={c.code}>
-              {c.code} · {c.name} ({currencySymbol(c.code).trim()})
+              {c.name} ({c.code}, {currencySymbol(c.code).trim()})
             </option>
           ))}
         </select>

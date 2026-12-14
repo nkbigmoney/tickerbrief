@@ -93,7 +93,7 @@ export default async function Image({ params }: { params: Promise<{ ticker: stri
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 52 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 24, color: C.muted }}>{`${c.symbol} · ${fmtPrice(c.price, c.currency)}`}</div>
+            <div style={{ display: "flex", fontSize: 24, color: C.muted }}>{`${c.symbol}, ${fmtPrice(c.price, c.currency)}`}</div>
             <div style={{ display: "flex", fontSize: 62, fontWeight: 600, letterSpacing: -2, marginTop: 6 }}>{name}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>

@@ -19,7 +19,7 @@ function siteUrl(): URL {
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
-  title: { default: "TickerBrief", template: "%s · TickerBrief" },
+  title: { default: "TickerBrief", template: "%s | TickerBrief" },
   description: "Company financial statements and valuation ratios, translated into plain-English scorecards. Educational only.",
   applicationName: "TickerBrief",
   // On an iPhone home screen it opens full-screen under this name.
@@ -40,7 +40,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" data-theme={theme} suppressHydrationWarning>
       <body>
         <Intro />
-        <div className="bg-grid" aria-hidden="true" />
         <Masthead />
         <main className="wrap">{children}</main>
         <Motion />

@@ -48,6 +48,11 @@ const ENTRIES: GlossaryEntry[] = [
   { id: "strength", term: "Buy strength", plain: "TickerBrief's own score out of 100. It rolls six measures together: 80 points for how healthy the business looks and 20 for the share price compared with profit. A summary of past results, not a forecast or a recommendation." },
 ];
 
+/** One entry by its id, for the pop-ups on the company page. */
+export function glossaryEntry(id: string): GlossaryEntry | undefined {
+  return ENTRIES.find((e) => e.id === id);
+}
+
 export function glossary(): GlossaryEntry[] {
   return [...ENTRIES].sort((a, b) => a.term.localeCompare(b.term));
 }

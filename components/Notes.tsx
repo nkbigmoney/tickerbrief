@@ -8,25 +8,35 @@ import { NOTE_MAX_CHARS, useNote } from "@/lib/notes";
  * It saves by itself a moment after typing stops, to this browser only.
  */
 export function Notes({ symbol, name }: { symbol: string; name: string }) {
-  const { text, setText, ready, save } = useNote(symbol);
+  const { text, edit, ready, save } = useNote(symbol, name);
   const [status, setStatus] = useState<"" | "saving" | "saved">("");
   const timer = useRef<number | null>(null);
   const latest = useRef(text);
   latest.current = text;
 
-  // Anything still waiting to be saved is written when the page is left.
-  useEffect(
-    () => () => {
-      if (timer.current !== null) {
-        window.clearTimeout(timer.current);
-        save(latest.current);
-      }
-    },
-    [save],
-  );
+  // Anything still waiting to be saved is written straight away when the page is left, hidden or closed.
+  useEffect(() => {
+    const flush = () => {
+      if (timer.current === null) return;
+      window.clearTimeout(timer.current);
+      timer.current = null;
+      save(latest.current);
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, [save]);
 
   const change = (next: string) => {
-    setText(next);
+    edit(next);
+    latest.current = next;
     setStatus("saving");
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
@@ -37,7 +47,7 @@ export function Notes({ symbol, name }: { symbol: string; name: string }) {
   };
 
   return (
-    <section className="notes" aria-label={`Your notes on ${name}`}>
+    <section className="notes" id="notes" aria-label={`Your notes on ${name}`}>
       <div className="notes-head">
         <label htmlFor="co-notes">My notes on {name}</label>
         <span role="status">{status === "saving" ? "Saving…" : status === "saved" ? "Saved" : ""}</span>

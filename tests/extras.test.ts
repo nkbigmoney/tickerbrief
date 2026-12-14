@@ -6,6 +6,8 @@ import { buildPayouts } from "@/lib/dividends";
 import { glossary } from "@/lib/glossary";
 import { shortName } from "@/lib/metrics";
 import { cleanNotes, withNote } from "@/lib/notes";
+import { cleanWatchlist, sinceAdded } from "@/lib/watchlist";
+import { glossaryEntry } from "@/lib/glossary";
 import { compareCommand, compareLink, matchPages, resolveName, splitNames } from "@/lib/palette";
 import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
 import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
@@ -345,6 +347,7 @@ describe("search pop-up", () => {
     expect(resolveName("coca", found)).toEqual({ symbol: "KOF", name: "Coca-Cola FEMSA" });
     expect(resolveName("brk.b", [])).toEqual({ symbol: "BRK.B", name: "BRK.B" });
     expect(resolveName("not a company", [])).toBeNull();
+    expect(resolveName("microsft", [])).toBeNull();
     expect(compareLink(["AAPL"])).toBeNull();
     expect(compareLink(["AAPL", "AAPL"])).toBeNull();
     expect(compareLink(["AAPL", "KO", "AAPL", "BRK.B"])).toBe("/compare?t=AAPL,KO,BRK.B");
@@ -353,5 +356,41 @@ describe("search pop-up", () => {
   it("has a settings switch for the section index", () => {
     expect(SECTIONS.find((s) => s.id === "index")).toMatchObject({ where: "company" });
     expect(parsePrefs(JSON.stringify({ hide: ["index"] })).hide).toEqual(["index"]);
+  });
+});
+
+describe("since you added it", () => {
+  const base = { symbol: "KO", name: "Coca-Cola", price: 66, currency: "USD", score: 66, label: "Moderate", tone: "neutral" as const, at: 1 };
+  it("measures the price and score from when the company was added", () => {
+    const s = sinceAdded({ ...base, since: { price: 60, currency: "USD", score: 61, at: 5 } })!;
+    expect(s.pct).toBeCloseTo(0.1, 6);
+    expect(s).toMatchObject({ from: 61, to: 66, at: 5 });
+  });
+  it("skips the price change when the currency changed, and everything without a starting point", () => {
+    expect(sinceAdded({ ...base, since: { price: 60, currency: "EUR", score: 61, at: 5 } })!.pct).toBeNull();
+    expect(sinceAdded(base)).toBeNull();
+  });
+  it("leaves notes alone when restoring a backup made before notes existed", () => {
+    const old = parseBackup(JSON.stringify({ app: "tickerbrief", version: 1, holdings: [{ symbol: "KO", shares: 2 }] }));
+    expect(old.ok && old.backup.notes).toBeNull();
+  });
+  it("keeps a valid starting point from storage and drops a broken one", () => {
+    const [good, bad] = cleanWatchlist([
+      { ...base, since: { price: 60, currency: "USD", score: null, at: 5 } },
+      { ...base, symbol: "PEP", since: { price: "lots", currency: "USD", at: 5 } },
+    ]);
+    expect(good.since).toEqual({ price: 60, currency: "USD", score: null, at: 5 });
+    expect(bad.since).toBeUndefined();
+  });
+});
+
+describe("notes list and glossary pop-ups", () => {
+  it("remembers the company name with a note", () => {
+    expect(withNote([], "KO", "Check the debt.", 1, "The Coca-Cola Company")).toEqual([{ symbol: "KO", text: "Check the debt.", at: 1, name: "The Coca-Cola Company" }]);
+    expect(cleanNotes([{ symbol: "KO", text: "x", at: 1, name: 7 }])).toEqual([{ symbol: "KO", text: "x", at: 1 }]);
+  });
+  it("has an entry for every term the company page links to", () => {
+    const ids = ["revenue", "net-income", "margin", "debt", "ocf", "dilution", "dividend", "growth", "pe", "de", "current", "roe", "market-cap", "fiscal-year", "fcf", "buyback", "yield", "payout", "drawdown"];
+    expect(ids.filter((id) => !glossaryEntry(id)?.plain)).toEqual([]);
   });
 });

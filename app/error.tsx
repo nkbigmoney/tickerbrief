@@ -6,9 +6,8 @@ import Link from "next/link";
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <section className="errbox">
-      <span className="kicker">Something went wrong</span>
-      <h1>That page did not load.</h1>
-      <p>It is a problem on our side, not something you did. Trying again usually works.</p>
+      <h1>This page didn&apos;t load</h1>
+      <p>Something went wrong on our side. Trying again usually fixes it.</p>
       <div className="co-actions">
         <button className="btn" type="button" onClick={() => reset()}>Try again</button>
         <Link className="btn ghost" href="/">Go to the start</Link>

@@ -14,8 +14,6 @@ export const PAGE_LINKS: readonly PageLink[] = [
 /** The compare page shows at most this many companies. */
 export const COMPARE_MAX = 4;
 
-const TICKER = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
-
 /**
  * Pages whose name the typed text spells or is starting to spell. Three letters are needed
  * for a partial match, so the first letters of a company's name do not bring up pages.
@@ -39,12 +37,15 @@ export function splitNames(text: string): { done: string[]; rest: string } {
   return { done: parts.map((s) => s.trim()).filter(Boolean), rest: rest.replace(/^\s+/, "") };
 }
 
+/** Short enough to be a ticker the search did not list (like BRK.B), but not a misspelt name like "microsft". */
+const LOOKS_LIKE_TICKER = /^[A-Z]{1,5}([.-][A-Z]{1,2})?$/;
+
 /** The company a typed name most likely means: its exact ticker, else the best suggestion, else the text itself if it looks like a ticker. */
 export function resolveName(text: string, results: Suggestion[]): { symbol: string; name: string } | null {
   const t = text.trim().toUpperCase();
   const hit = results.find((r) => r.symbol === t) ?? results[0];
   if (hit) return { symbol: hit.symbol, name: hit.name };
-  return TICKER.test(t) ? { symbol: t, name: t } : null;
+  return LOOKS_LIKE_TICKER.test(t) ? { symbol: t, name: t } : null;
 }
 
 /** The compare page's address for these tickers, or null with fewer than two different ones. */

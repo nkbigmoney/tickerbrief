@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 const TARGETS = ".sec-head, .cards > *, .charts > *, .bento > *, .sec-intro, .cta-band, .whatif, .hundred-wrap, .brief, .strength, .cmp, .about, .ride-tiles > *";
@@ -29,6 +29,12 @@ function countUp(el: HTMLElement) {
 
 export function Motion() {
   const pathname = usePathname();
+  const first = useRef(true);
+  // The startup intro delays the first page's entrance. After moving to another page that delay no longer applies.
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else document.documentElement.removeAttribute("data-intro");
+  }, [pathname]);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const seen = new WeakSet<Element>();

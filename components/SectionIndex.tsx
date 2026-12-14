@@ -83,7 +83,7 @@ export function SectionIndex() {
       <ol>
         {items.map((i) => (
           <li key={i.id}>
-            <a href={`#${i.id}`} aria-current={i.id === current ? "location" : undefined} onClick={(e) => jump(e, i.id)}>
+            <a href={`#${i.id}`} aria-label={i.label} aria-current={i.id === current ? "location" : undefined} onClick={(e) => jump(e, i.id)}>
               <span>{i.label}</span>
             </a>
           </li>

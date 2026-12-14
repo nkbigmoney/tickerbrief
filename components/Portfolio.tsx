@@ -188,7 +188,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, showWhatIf = 
                           </td>
                           <td className={row.gain === null ? "cmp-none" : row.gain >= 0 ? "pf-up" : "pf-down"}>{row.gain === null ? "not entered" : signed(row.gain)}</td>
                           <td className={row.income ? undefined : "cmp-none"}>{row.income === null ? "not known" : row.income === 0 ? "none" : fmtMoney(row.income, currency)}</td>
-                          <td><span className={`grade ${row.tone}`}>{row.score === null ? row.label || "No score" : `${row.score} · ${row.label}`}</span></td>
+                          <td><span className={`grade ${row.tone}`}>{row.score === null ? row.label || "No score" : `${row.label} (${row.score})`}</span></td>
                         </>
                       ) : (
                         <td colSpan={6} className="cmp-none">{e?.state === "error" ? "Not counted in the totals." : "Loading…"}</td>

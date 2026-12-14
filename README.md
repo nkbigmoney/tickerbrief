@@ -36,7 +36,9 @@ Financial statements and earnings, made simple.
 - **Section index.** A jump list for the company page: a rail at the right edge on wide screens, a Sections button in the corner on phones. It can be switched off in Settings.
 - **Open the company's own website.** Double-click (or double-tap) the company's name at the top of its page.
 - **Save a brief as a PDF.** A Save as PDF button opens the print window with a clean, light layout made for paper.
-- **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file.
+- **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file, and the dashboard lists every company you have written about.
+- **Words explained where they appear.** On the company page, the measure names and labels like Company value or Debt are glossary words: point at one or tap it for a short explanation, with links to the glossary and Wikipedia.
+- **Since you added it.** Each watchlist company shows how its price and buy strength have moved since you saved it.
 - **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
@@ -227,7 +229,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 153 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 159 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build

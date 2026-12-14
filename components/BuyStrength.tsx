@@ -1,5 +1,6 @@
 import { currencySymbol, fmtPrice } from "@/lib/format";
 import type { Strength } from "@/lib/strength";
+import { Term } from "./Term";
 
 export function BuyStrength({ strength: s, price, year, currency = "USD" }: { strength: Strength; price: number; year: string; currency?: string }) {
   return (
@@ -23,7 +24,9 @@ export function BuyStrength({ strength: s, price, year, currency = "USD" }: { st
         <ul className="strength-parts">
           {s.parts.map((p) => (
             <li key={p.id}>
-              <span>{p.label}</span>
+              <span>
+                <Term id={p.id}>{p.label}</Term>
+              </span>
               <div className="meter sm" aria-hidden="true">
                 <i style={{ width: `${(p.points / p.max) * 100}%` }} />
               </div>

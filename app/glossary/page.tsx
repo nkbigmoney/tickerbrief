@@ -13,8 +13,7 @@ export default function GlossaryPage() {
   return (
     <>
       <header className="co-head">
-        <span className="kicker">Glossary</span>
-        <h1>The words, in plain English</h1>
+        <h1>Glossary</h1>
         <p className="source">
           Every term TickerBrief uses, what it means, and where to read more. {entries.length} terms.
         </p>

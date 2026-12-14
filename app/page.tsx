@@ -24,40 +24,34 @@ export default async function Home() {
       <section className="hero">
         <QuipPill start={randomQuipIndex()} />
         <h1>
-          What the numbers say,
-          <br />
-          <span className="dim">in plain English.</span>
+          What a company&apos;s numbers say, in plain English
         </h1>
         <p className="lede">
-          Type a ticker. TickerBrief reads the income statement and balance sheet and hands back a one-page brief: graded
-          measures, clear charts, and sliders that show what moves a share price.
+          Type a company or a ticker. TickerBrief turns its income statement and balance sheet into a one-page brief, with
+          six graded measures, five years of charts and sliders for testing what drives the share price.
         </p>
         <div className="hero-cta">
-          <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started, it's free"}</Link>
+          <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started"}</Link>
           <a className="btn lg ghost" href="#how">How it works</a>
         </div>
         <p className="hero-try">
           {session?.user ? "Or open a sample brief:" : "No account needed to look around. Open a sample brief:"}{" "}
           {samples.map((c, i) => (
             <Fragment key={c.symbol}>
-              {i > 0 ? " · " : ""}
+              {i === 0 ? "" : i === samples.length - 1 ? " or " : ", "}
               <Link href={`/share/${c.symbol}`}>{shortName(c.name)}</Link>
             </Fragment>
           ))}
+          .
         </p>
       </section>
 
       <section className="shot" aria-label={`Sample brief for ${sample.name}`}>
-        <div className="glow" aria-hidden="true" />
         <div className="window">
-          <div className="window-bar">
-            <span className="dots"><i /><i /><i /></span>
-            <span className="addr">tickerbrief / company / {sample.symbol}</span>
-          </div>
           <div className="window-body">
             <div className="shot-head">
               <div>
-                <span className="kicker">Sample brief · {sample.symbol}</span>
+                <span className="kicker">Sample brief</span>
                 <h3>{sample.name}</h3>
               </div>
               <div className="shot-price">
@@ -86,7 +80,6 @@ export default async function Home() {
             ) : null}
             <Link className="shot-open" href={`/share/${sample.symbol}`}>
               Open this sample brief
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </Link>
           </div>
         </div>
@@ -94,7 +87,7 @@ export default async function Home() {
 
       <section className="features" id="how">
         <div className="sec-intro">
-          <h2>Built to explain, not to sell you a trade.</h2>
+          <h2>How it works</h2>
         </div>
         <div className="bento">
           <div className="feat">
@@ -130,7 +123,7 @@ export default async function Home() {
           New to the vocabulary? Every term is in the <Link href="/glossary">glossary</Link>.
         </p>
         <div className="cta-band">
-          <h2>Pick a company. Read it in a minute.</h2>
+          <h2>Try it on a company you already know</h2>
           <Link className="btn lg" href={href}>{session?.user ? "Open the dashboard" : "Get started"}</Link>
         </div>
       </section>

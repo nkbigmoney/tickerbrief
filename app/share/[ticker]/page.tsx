@@ -27,8 +27,7 @@ export default async function SharePage({ params }: Params) {
   if (!r.ok) {
     return (
       <section className="errbox">
-        <span className="kicker">{r.status === 429 ? "Slow down" : "Shared brief"}</span>
-        <h1>{r.status === 429 ? "That was a lot of requests." : "This brief is not available."}</h1>
+        <h1>{r.status === 429 ? "Too many requests in a row" : "This brief isn't available"}</h1>
         <p>{r.message}</p>
         <Link className="btn" href="/">Go to TickerBrief</Link>
       </section>
@@ -41,7 +40,7 @@ export default async function SharePage({ params }: Params) {
   return (
     <>
       <header className="co-head share">
-        <span className="kicker">Shared brief · {c.symbol}</span>
+        <span className="kicker">Shared brief</span>
         <h1>{c.name}</h1>
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}

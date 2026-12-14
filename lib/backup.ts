@@ -16,11 +16,12 @@ export type Backup = {
   holdings: Holding[];
   watchlist: WatchItem[];
   recent: RecentItem[];
-  notes: Note[];
+  /** Null when the file is from before notes existed, so restoring it leaves the notes alone. */
+  notes: Note[] | null;
 };
 
-/** A real backup is a few kilobytes. Anything much bigger is some other file. */
-export const BACKUP_MAX_BYTES = 300_000;
+/** A backup is a few kilobytes, more with long notes (200 notes of 2,000 characters is under 2 MB). Anything bigger is some other file. */
+export const BACKUP_MAX_BYTES = 2_000_000;
 const VERSION = 1;
 
 export function backupFileName(now = new Date()): string {
@@ -56,9 +57,9 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
     holdings: cleanHoldings(v.holdings),
     watchlist: cleanWatchlist(v.watchlist),
     recent: cleanRecent(v.recent),
-    notes: cleanNotes(v.notes),
+    notes: Array.isArray(v.notes) ? cleanNotes(v.notes) : null,
   };
-  if (!backup.prefs && !backup.holdings.length && !backup.watchlist.length && !backup.recent.length && !backup.notes.length) {
+  if (!backup.prefs && !backup.holdings.length && !backup.watchlist.length && !backup.recent.length && !backup.notes?.length) {
     return { ok: false, error: "That backup has nothing in it to restore." };
   }
   return { ok: true, backup };
@@ -71,7 +72,7 @@ export function describeBackup(b: Backup): string {
   if (b.holdings.length) parts.push(n(b.holdings.length, "holding", "holdings"));
   if (b.watchlist.length) parts.push(n(b.watchlist.length, "watchlist company", "watchlist companies"));
   if (b.recent.length) parts.push(n(b.recent.length, "recently viewed company", "recently viewed companies"));
-  if (b.notes.length) parts.push(n(b.notes.length, "note", "notes"));
+  if (b.notes?.length) parts.push(n(b.notes.length, "note", "notes"));
   if (b.prefs) parts.push("your settings");
   return parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }

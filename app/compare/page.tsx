@@ -105,7 +105,7 @@ export default async function ComparePage({ searchParams }: Props) {
       display: flags.length === 0 ? "None" : String(flags.length),
       grade: flags.length === 0 ? "None found" : "Worth a look",
       tone: flags.length === 0 ? ("good" as Tone) : ("caution" as Tone),
-      ...(flags.length ? { note: flags.map((f) => f.title).join(" · ") } : {}),
+      ...(flags.length ? { note: flags.map((f) => f.title).join("; ") } : {}),
     };
   });
   const extraRows: { label: string; cells: (Cell | null)[]; better: "high" | "low" | null }[] = [

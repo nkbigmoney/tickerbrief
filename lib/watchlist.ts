@@ -15,7 +15,27 @@ export type WatchItem = {
   tone: Tone;
   /** When it was added, in milliseconds. */
   at: number;
+  /** The price and score when it was added (or, for older saves, when its brief was next opened), to measure the change since. */
+  since?: Baseline;
 };
+
+export type Baseline = { price: number; currency: string; score: number | null; at: number };
+
+/** How a saved company has moved since its baseline. Null when there is nothing fair to compare (another currency, no price). */
+export function sinceAdded(i: WatchItem): { pct: number | null; from: number | null; to: number | null; at: number } | null {
+  const b = i.since;
+  if (!b) return null;
+  const samePrice = b.currency === i.currency && b.price > 0 && i.price > 0;
+  return { pct: samePrice ? (i.price - b.price) / b.price : null, from: b.score, to: i.score, at: b.at };
+}
+
+function cleanBaseline(v: unknown): Baseline | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const r = v as Record<string, unknown>;
+  const num = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+  if (!num(r.price) || (r.price as number) < 0 || !num(r.at) || typeof r.currency !== "string" || !/^[A-Z]{3}$/.test(r.currency)) return undefined;
+  return { price: r.price as number, currency: r.currency, score: num(r.score) ? (r.score as number) : null, at: r.at as number };
+}
 
 const KEY = "tickerbrief:watchlist";
 const EVENT = "tickerbrief:watchlist";
@@ -36,6 +56,7 @@ function clean(v: unknown): WatchItem | null {
     label: typeof r.label === "string" ? r.label.slice(0, 40) : "",
     tone: (typeof r.tone === "string" && TONES.includes(r.tone) ? r.tone : "na") as Tone,
     at: typeof r.at === "number" && Number.isFinite(r.at) ? r.at : 0,
+    ...(cleanBaseline(r.since) ? { since: cleanBaseline(r.since) } : {}),
   };
 }
 

@@ -109,7 +109,7 @@ export const QUIPS: readonly string[] = [
   "Forecasting with caveats…",
   "Adding the usual caveats…",
   "Consulting the disclaimer…",
-  "Remembering past results aren't promises…",
+  "Remembering that past results aren't promises…",
   "Resisting the urge to predict…",
   "Keeping a straight face at the P/E…",
   "Raising an eyebrow at the debt…",

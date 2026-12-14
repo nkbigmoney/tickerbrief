@@ -44,7 +44,6 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="signin">
-      <span className="kicker">Welcome</span>
       <h1>Sign in to TickerBrief</h1>
       <p className="sub">Signing in keeps lookups fair for everyone and lets us limit abuse of the data feed.</p>
       {error ? <div className="alert" role="alert">{ERRORS[error] ?? ERRORS.default}</div> : null}

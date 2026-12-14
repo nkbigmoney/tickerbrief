@@ -48,7 +48,7 @@ export function BackupPanel({ prefs, onRestore }: { prefs: Prefs; onRestore: (p:
     writeHoldings(pending.holdings);
     writeWatchlist(pending.watchlist);
     writeRecent(pending.recent);
-    writeNotes(pending.notes);
+    if (pending.notes) writeNotes(pending.notes);
     if (pending.prefs) onRestore(pending.prefs);
     setPending(null);
     setMsg({ ok: true, text: "Restored. Your portfolio, watchlist, notes and settings now match the backup." });

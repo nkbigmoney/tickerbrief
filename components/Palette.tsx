@@ -12,15 +12,19 @@ const TICKER = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 type Pick = { key: number; text: string; symbol: string | null; name: string };
 type Row = { kind: "page"; page: PageLink } | { kind: "company"; symbol: string; name: string; recent?: boolean };
 
-async function lookup(q: string): Promise<Suggestion[]> {
+/** Suggestions for what was typed. Null when the search could not be reached or refused, which is not the same as "no matches". */
+async function lookup(q: string): Promise<Suggestion[] | null> {
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" } });
+    if (!res.ok) return null;
     const json = (await res.json().catch(() => null)) as { results?: Suggestion[] } | null;
-    return Array.isArray(json?.results) ? json.results : [];
+    return Array.isArray(json?.results) ? json.results : null;
   } catch {
-    return [];
+    return null;
   }
 }
+
+const DOWN = "Search isn't answering right now. Try again in a moment.";
 
 /**
  * The inside of the search pop-up. Type a company to open its brief, a page's name to go there,
@@ -40,6 +44,8 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
   const [active, setActive] = useState(-1);
   const [note, setNote] = useState("");
   const [wantGo, setWantGo] = useState(false);
+  const [wantOpen, setWantOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const seq = useRef(0);
   const nextKey = useRef(1);
   const input = useRef<HTMLInputElement>(null);
@@ -63,7 +69,8 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
     const t = window.setTimeout(async () => {
       const list = await lookup(query);
       if (n !== seq.current) return;
-      setResults(list);
+      setResults(list ?? []);
+      setFailed(list === null);
       setResultsFor(query);
       setSearching(false);
     }, 220);
@@ -77,9 +84,13 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
   const pages: Row[] = comparing ? [] : matchPages(query).map((page) => ({ kind: "page", page }));
   const rows = full && comparing ? [] : [...pages, ...companies];
 
-  // Without arrow keys the highlight sits on a page whose name was typed, else the exact ticker, else the best match.
+  // The company suggestions on screen are for what is typed now (not for something typed a moment ago).
+  const fresh = !query || (!searching && resultsFor === query);
+  // Without arrow keys the highlight sits on a page whose whole name was typed, else the exact ticker
+  // (so DASH is DoorDash, not the dashboard), else the first row.
+  const exactPage = rows.findIndex((r) => r.kind === "page" && r.page.words.includes(query.toLowerCase()));
   const exact = rows.findIndex((r) => r.kind === "company" && r.symbol === query.toUpperCase());
-  const fallback = !query || !rows.length ? -1 : pages.length ? 0 : exact >= 0 ? exact : 0;
+  const fallback = !query || !rows.length ? -1 : exactPage >= 0 ? exactPage : exact >= 0 ? exact : 0;
   const cur = active >= 0 && active < rows.length ? active : fallback;
 
   const go = (href: string) => {
@@ -90,28 +101,49 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
   const addPick = (c: { symbol: string; name: string }) =>
     setPicks((prev) => (prev.some((p) => p.symbol === c.symbol) || prev.length >= COMPARE_MAX ? prev : [...prev, { key: nextKey.current++, text: c.name, symbol: c.symbol, name: c.name }]));
 
-  /** Adds a typed name. If the search has not answered for it yet, it waits as a chip and fills in when the answer comes. */
-  const addTyped = (text: string) => {
+  /** A name that could not be added: say so, and do not go on to compare without it. */
+  const miss = (text: string) => {
+    setNote(text);
+    setWantGo(false);
+  };
+
+  /**
+   * Adds a typed name. If the search has not answered for it yet, it waits as a chip and fills in when the answer comes.
+   * Returns false when the name was turned away straight away.
+   */
+  const addTyped = (text: string): boolean => {
     const typed = text.trim();
-    if (!typed) return;
-    if (picks.length >= COMPARE_MAX) return setNote(`${COMPARE_MAX} is the most that fit side by side.`);
+    if (!typed) return true;
+    if (picks.length >= COMPARE_MAX) {
+      miss(`${COMPARE_MAX} is the most that fit side by side.`);
+      return false;
+    }
     if (!searching && resultsFor === typed) {
+      if (failed) {
+        miss(DOWN);
+        return false;
+      }
       const row = rows[cur];
       const hit = row?.kind === "company" ? row : resolveName(typed, results);
-      if (hit) return addPick(hit);
-      return setNote(`No company found for “${typed}”.`);
+      if (hit) {
+        addPick(hit);
+        return true;
+      }
+      miss(`No company found for “${typed}”.`);
+      return false;
     }
     const key = nextKey.current++;
     setPicks((prev) => (prev.length >= COMPARE_MAX ? prev : [...prev, { key, text: typed, symbol: null, name: typed }]));
     void lookup(typed).then((list) => {
-      const hit = resolveName(typed, list);
-      if (!hit) setNote(`No company found for “${typed}”.`);
+      const hit = list ? resolveName(typed, list) : null;
+      if (!hit) miss(list ? `No company found for “${typed}”.` : DOWN);
       setPicks((prev) =>
         !hit || prev.some((p) => p.symbol === hit.symbol)
           ? prev.filter((p) => p.key !== key)
           : prev.map((p) => (p.key === key ? { ...p, symbol: hit.symbol, name: hit.name } : p)),
       );
     });
+    return true;
   };
 
   const startCompare = () => {
@@ -128,6 +160,7 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
     let nowComparing = comparing;
     setNote("");
     setWantGo(false);
+    setWantOpen(false);
     if (!nowComparing) {
       const rest = compareCommand(raw);
       if (rest !== null) {
@@ -169,22 +202,45 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
     input.current?.focus();
   };
 
-  const submit = () => {
-    setNote("");
-    if (comparing) {
-      const row = rows[cur];
-      if (query) addTyped(query);
-      else if (row?.kind === "company") addPick(row);
-      setValue("");
-      setActive(-1);
-      return setWantGo(true);
-    }
+  /** Enter outside compare mode: open the highlighted row, or the ticker that was typed. */
+  const openBest = () => {
     const row = rows[cur];
     if (row) return choose(row);
     const t = query.toUpperCase();
     if (!t) return setNote("Type a company name or a ticker like AAPL.");
-    if (TICKER.test(t)) return go(`/company/${encodeURIComponent(t)}`);
-    setNote(searching ? "Still searching…" : "No company found by that name. Try its ticker, like AAPL.");
+    if (failed) return setNote(DOWN);
+    if (/^[A-Z]{1,5}([.-][A-Z]{1,2})?$/.test(t)) return go(`/company/${encodeURIComponent(t)}`);
+    setNote("No company found by that name. Try its ticker, like AAPL.");
+  };
+
+  // Enter pressed before the suggestions caught up with the typing: open the best match once they arrive.
+  useEffect(() => {
+    if (!wantOpen || !fresh) return;
+    setWantOpen(false);
+    openBest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantOpen, fresh]);
+
+  const submit = () => {
+    setNote("");
+    if (comparing) {
+      const row = rows[cur];
+      let ok = true;
+      if (query) ok = addTyped(query);
+      else if (row?.kind === "company") addPick(row);
+      setValue("");
+      setActive(-1);
+      if (ok) setWantGo(true);
+      return;
+    }
+    // A row picked with the arrow keys or a page whose name was typed is opened now; a suggested company waits for fresh results.
+    const picked = active >= 0 && active < rows.length ? rows[active] : exactPage >= 0 ? rows[exactPage] : null;
+    if (picked) return choose(picked);
+    if (!fresh) {
+      setNote("Searching…");
+      return setWantOpen(true);
+    }
+    openBest();
   };
 
   const hint =
