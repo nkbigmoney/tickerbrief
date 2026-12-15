@@ -114,6 +114,9 @@ code { font-family: var(--mono); font-size: 0.9em; padding: 1px 5px; border-radi
 
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; }
 main.wrap { min-height: calc(100vh - 64px); }
+/* Home page sand: a fixed canvas behind everything. The body steps aside so the canvas shows above the page colour. */
+.sand { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+:root:has(.sand) body { background: transparent; }
 
 .kicker { font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .kicker a { color: var(--soft); }
@@ -692,7 +695,9 @@ dialog.palette::backdrop { background: rgba(0,0,0,0.55); backdrop-filter: blur(3
 @keyframes arrive { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @keyframes arrive-title { from { opacity: 0; transform: translateY(40px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes head-leave { to { opacity: 0.3; transform: translateY(24px) scale(0.985); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
+  .sand { animation: fade-in 1.6s var(--ease) 0.2s backwards; }
   .hero > * { animation: rise 0.7s var(--ease) var(--intro, 0s) backwards; }
   .suggest { animation: pop 0.18s var(--ease-out) backwards; }
   dialog.palette[open] { animation: pop 0.2s var(--ease-out) backwards; }
@@ -1035,6 +1040,7 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
 
 /* Printing, which is also how "Save as PDF" works: light colours, no controls, nothing hidden mid-animation. */
 @media print {
+  .sand { display: none; }
   :root, :root[data-theme="light"], :root[data-theme="dark"] {
     color-scheme: light;
     --bg: #f4f5f7;

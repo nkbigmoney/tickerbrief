@@ -3,14 +3,17 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
 import { QuipPill } from "@/components/QuipPill";
+import { SandBackground } from "@/components/SandBackground";
 import { DEMO } from "@/lib/demo-data";
 import { buildScorecard, computeMetrics, shortName, splitHundred } from "@/lib/metrics";
+import { getPrefs } from "@/lib/prefs-server";
 import { randomQuipIndex } from "@/lib/quips";
 
 const BAR = { cost: "#3b3f47", opex: "#a2742a", other: "#b5473b", profit: "#2fa86d" } as const;
 
 export default async function Home() {
   const session = await auth();
+  const prefs = await getPrefs();
   const sample = DEMO.KO;
   const cards = buildScorecard(sample, computeMetrics(sample)).filter((c) => ["growth", "margin", "pe", "de"].includes(c.id));
   const last = sample.years[sample.years.length - 1];
@@ -21,6 +24,7 @@ export default async function Home() {
 
   return (
     <>
+      {prefs.hide.includes("sand") ? null : <SandBackground />}
       <section className="hero">
         <QuipPill start={randomQuipIndex()} />
         <h1>

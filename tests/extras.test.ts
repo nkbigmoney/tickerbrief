@@ -433,5 +433,6 @@ describe("today's biggest moves", () => {
     expect(SECTIONS.find((s) => s.id === "movers")).toMatchObject({ where: "dashboard" });
     expect(SECTION_GROUPS.map((g) => g.where)).toContain("dashboard");
     expect(parsePrefs(JSON.stringify({ hide: ["movers"] })).hide).toEqual(["movers"]);
+    expect(SECTIONS.find((s) => s.id === "sand")).toMatchObject({ where: "home" });
   });
 });

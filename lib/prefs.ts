@@ -21,6 +21,7 @@ export const CURRENCIES = [
 ] as const;
 
 export const SECTIONS = [
+  { id: "sand", where: "home", label: "Moving sand background", hint: "the rippling pattern behind the home page, which parts around your pointer" },
   { id: "movers", where: "dashboard", label: "Today's biggest moves", hint: "the largest rises and falls among US shares, with live data" },
   { id: "brief", where: "company", label: "The brief", hint: "the short written summary" },
   { id: "about", where: "company", label: "About the company", hint: "what it does, where it is based, who runs it" },
@@ -45,6 +46,7 @@ export const SECTIONS = [
 ] as const;
 
 export const SECTION_GROUPS = [
+  { where: "home", title: "Home page" },
   { where: "dashboard", title: "Dashboard" },
   { where: "company", title: "Company page" },
   { where: "search", title: "Search bar" },
