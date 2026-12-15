@@ -3,10 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Disclaimer } from "@/components/Disclaimer";
+import { Movers } from "@/components/Movers";
 import { NotesList } from "@/components/NotesList";
 import { TickerSearch } from "@/components/TickerSearch";
 import { Watchlist } from "@/components/Watchlist";
-import { liveAvailable } from "@/lib/company";
+import { getMovers, liveAvailable } from "@/lib/company";
+import { fxFactor } from "@/lib/currency";
+import { getRates } from "@/lib/fx";
 import { DEMO } from "@/lib/demo-data";
 import { getPrefs } from "@/lib/prefs-server";
 
@@ -18,6 +21,9 @@ export default async function Dashboard() {
   const live = await liveAvailable();
   const prefs = await getPrefs();
   const first = (prefs.name || (session.user.name ?? "")).split(" ")[0];
+  const movers = prefs.hide.includes("movers") ? null : await getMovers();
+  // The lists are in US dollars; show them in the currency picked in Settings.
+  const factor = movers && prefs.currency !== "USD" ? fxFactor("USD", prefs.currency, await getRates()) : 1;
 
   return (
     <>
@@ -35,6 +41,7 @@ export default async function Dashboard() {
           ))}
         </div>
         <Watchlist />
+        {movers ? <Movers movers={movers} currency={factor === null ? "USD" : prefs.currency} factor={factor ?? 1} /> : null}
         {prefs.on.includes("notes") ? <NotesList /> : null}
         <p className="kbd-hint dash-learn">
           Still learning the words? Look one up in the <Link href="/glossary">glossary</Link>.

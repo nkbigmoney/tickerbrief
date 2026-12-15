@@ -39,6 +39,7 @@ Financial statements and earnings, made simple.
 - **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file, and the dashboard lists every company you have written about.
 - **Words explained where they appear.** On the company page, the measure names and labels like Company value or Debt are glossary words: point at one or tap it for a short explanation, with links to the glossary and Wikipedia.
 - **Since you added it.** Each watchlist company shows how its price and buy strength have moved since you saved it.
+- **Today's biggest moves.** The dashboard lists the day's five biggest rises and five biggest falls among shares on the New York Stock Exchange and Nasdaq priced at $5 or more, so penny stocks and over-the-counter shares stay out. Two requests, cached for an hour. It only appears with live data, and only if the data plan offers the lists. It can be switched off in Settings.
 - **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
@@ -236,7 +237,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 159 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 163 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build

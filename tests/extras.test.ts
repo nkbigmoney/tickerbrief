@@ -6,6 +6,7 @@ import { buildPayouts } from "@/lib/dividends";
 import { glossary } from "@/lib/glossary";
 import { shortName } from "@/lib/metrics";
 import { cleanNotes, withNote } from "@/lib/notes";
+import { fmtMove, pickMovers } from "@/lib/movers";
 import { cleanWatchlist, sinceAdded } from "@/lib/watchlist";
 import { glossaryEntry } from "@/lib/glossary";
 import { compareCommand, compareLink, matchPages, resolveName, splitNames } from "@/lib/palette";
@@ -392,5 +393,45 @@ describe("notes list and glossary pop-ups", () => {
   it("has an entry for every term the company page links to", () => {
     const ids = ["revenue", "net-income", "margin", "debt", "ocf", "dilution", "dividend", "growth", "pe", "de", "current", "roe", "market-cap", "fiscal-year", "fcf", "buyback", "yield", "payout", "drawdown"];
     expect(ids.filter((id) => !glossaryEntry(id)?.plain)).toEqual([]);
+  });
+});
+
+describe("today's biggest moves", () => {
+  const row = (symbol: string, pct: number | string, extra: Record<string, unknown> = {}) => ({ symbol, name: `${symbol} Inc.`, price: 20, change: 1, changesPercentage: pct, exchange: "NASDAQ", ...extra });
+
+  it("keeps only main-exchange shares at $5 or more, biggest first", () => {
+    const raw = [
+      row("AAA", 12),
+      row("BACK", 9900, { price: 0.0001, exchange: "OTC" }),
+      row("PENY", 40, { price: 1.2 }),
+      row("ARCA", 30, { exchange: "AMEX" }),
+      row("BBB", 25, { exchange: "NYSE" }),
+      row("AAA", 12),
+      row("WILD", 5000),
+      row("BRK.B", 9),
+      { symbol: "NONAME", price: 50, changesPercentage: 15, exchange: "NYSE" },
+      row("CCC", "18.5%"),
+    ];
+    expect(pickMovers(raw, "up").map((m) => m.symbol)).toEqual(["BBB", "CCC", "AAA"]);
+    expect(pickMovers(raw, "up")[1].pct).toBe(18.5);
+  });
+
+  it("sorts falls by the biggest drop and ignores rises in that list", () => {
+    const raw = [row("DDD", -8), row("EEE", -31), row("FFF", 4), row("GGG", -100)];
+    expect(pickMovers(raw, "down").map((m) => m.symbol)).toEqual(["EEE", "DDD"]);
+  });
+
+  it("shows at most five and survives a broken answer", () => {
+    expect(pickMovers(Array.from({ length: 9 }, (_, i) => row(`S${String.fromCharCode(65 + i)}`, i + 1)), "up")).toHaveLength(5);
+    expect(pickMovers({ "Error Message": "Limit reached" }, "up")).toEqual([]);
+    expect(pickMovers(null, "down")).toEqual([]);
+  });
+
+  it("writes moves with a sign and has a settings switch on the dashboard", () => {
+    expect(fmtMove(12.44)).toBe("+12.4%");
+    expect(fmtMove(-3.06)).toBe("−3.1%");
+    expect(SECTIONS.find((s) => s.id === "movers")).toMatchObject({ where: "dashboard" });
+    expect(SECTION_GROUPS.map((g) => g.where)).toContain("dashboard");
+    expect(parsePrefs(JSON.stringify({ hide: ["movers"] })).hide).toEqual(["movers"]);
   });
 });

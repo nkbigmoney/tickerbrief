@@ -5,6 +5,7 @@ import { DEMO, DEMO_TICKERS } from "./demo-data";
 import type { Suggestion } from "./search";
 import { localPeers, nameOf, type Peer } from "./peers";
 import { thinPrices, type PricePoint } from "./prices";
+import { pickMovers, type Movers } from "./movers";
 import { alignShares } from "./shares";
 import { cleanKey, KEY_COOKIE } from "./userkey";
 
@@ -393,4 +394,19 @@ export async function getPriceHistory(symbol: string): Promise<PricePoint[] | nu
     rows.filter(isRec).map((r) => ({ d: str(r.date, 10), p: num(r.price ?? r.close) })),
   );
   return points.length >= 10 ? points : null;
+}
+
+/**
+ * Today's biggest rises and falls among US shares. Two provider calls, cached for an hour to protect
+ * the free daily allowance. Null in demo mode, or when the data plan doesn't offer the lists or the call fails.
+ */
+export async function getMovers(): Promise<Movers | null> {
+  if (!(await liveAvailable())) return null;
+  const [gains, losses] = await Promise.all([
+    optional("biggest-gainers", {}, 60 * 60, 3000),
+    optional("biggest-losers", {}, 60 * 60, 3000),
+  ]);
+  const up = pickMovers(gains, "up");
+  const down = pickMovers(losses, "down");
+  return up.length || down.length ? { up, down } : null;
 }
