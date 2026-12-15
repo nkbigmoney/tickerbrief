@@ -101,7 +101,14 @@ Visitors can also add their own key under **Settings → Your own data key**. It
 
 - **Guest** (`ENABLE_GUEST_LOGIN=true`): visitors type a display name and get an 8-hour session. No password, no stored accounts. Set it to `false` if you want only real accounts.
 - **GitHub**: go to [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers) → **New OAuth App**. Set the callback URL to `https://YOUR-SITE/api/auth/callback/github` (use `http://localhost:3000/...` for local work). Copy the client ID and a new client secret into `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`.
-- **Google**: create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the redirect URI `https://YOUR-SITE/api/auth/callback/google`, then fill in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+- **Google**:
+  1. In the [Google Cloud console](https://console.cloud.google.com/), create a project (any name, for example TickerBrief).
+  2. Open **APIs & Services → OAuth consent screen** (also called **Google Auth Platform**). Choose **External**, enter the app name and your support email, and save. Basic sign-in asks only for name, email and profile, so Google does not need to review the app.
+  3. Under **Audience**, press **Publish app** so anyone with a Google account can sign in. While it stays in **Testing**, only the test users you list there can.
+  4. Open **Credentials → Create credentials → OAuth client ID**, choose **Web application**, and add the authorised redirect URI `https://YOUR-SITE/api/auth/callback/google` (add `http://localhost:3000/api/auth/callback/google` too for local work).
+  5. Copy the client ID and client secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, then redeploy.
+
+  The "Continue with Google" button appears once both are set. Google shares the person's name and email address; TickerBrief keeps only the name and an account ID in the encrypted session cookie.
 
 OAuth sign-in works on the address you registered. Vercel preview deployments have different addresses, so test OAuth on the production URL.
 
@@ -117,7 +124,7 @@ Currency conversion uses daily reference rates from [Frankfurter](https://frankf
    - `ENABLE_GUEST_LOGIN` = `true`
    - `FMP_API_KEY` = your key (optional; skip it to launch in demo mode)
 3. Press **Deploy**. Vercel detects Next.js; no other settings are needed.
-4. Optional: once you know the site address, create the GitHub OAuth app described above, add `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`, and redeploy.
+4. Optional: once you know the site address, set up Google or GitHub sign-in as described above, add its two variables, and redeploy.
 
 Every push to `main` redeploys automatically.
 

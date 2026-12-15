@@ -154,6 +154,7 @@ main.wrap { min-height: calc(100vh - 64px); }
 .btn.sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
 .btn.lg { padding: 13px 20px; font-size: 15px; border-radius: 12px; }
 .btn.wide { width: 100%; }
+.btn-mark { width: 18px; height: 18px; flex: none; }
 
 .input {
   font: 15px var(--sans); padding: 12px 14px; width: 100%;

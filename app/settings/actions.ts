@@ -12,7 +12,7 @@ export type KeyResult = { ok: boolean; text: string; saved: string | null };
 export async function saveDataKey(raw: string): Promise<KeyResult> {
   const session = await auth();
   if (!session?.user) return { ok: false, text: "Sign in first.", saved: null };
-  if (!keyLimiter(`key:${session.user.email ?? session.user.id ?? "anon"}`).ok) return { ok: false, text: "Too many tries. Wait a minute and try again.", saved: null };
+  if (!keyLimiter(`key:${session.user.id ?? "anon"}`).ok) return { ok: false, text: "Too many tries. Wait a minute and try again.", saved: null };
 
   const key = cleanKey(raw);
   if (!key) return { ok: false, text: "That does not look like a Financial Modeling Prep key. It is a run of letters and numbers with no spaces.", saved: null };

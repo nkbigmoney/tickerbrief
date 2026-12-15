@@ -48,7 +48,7 @@ export async function guardedLookup(rawTicker: string): Promise<Lookup> {
   const symbol = parseTicker(decoded);
   if (!symbol) return { ok: false, status: 400, message: "That does not look like a ticker symbol. Try something like AAPL or BRK.B." };
 
-  const byUser = lookupLimiter(`u:${session.user.email ?? session.user.id ?? "anon"}`);
+  const byUser = lookupLimiter(`u:${session.user.id ?? "anon"}`);
   const byIp = ipLookupLimiter(`ip:${await clientIp()}`);
   if (!byUser.ok || !byIp.ok) {
     const retryAfterSec = Math.max(byUser.ok ? 0 : byUser.retryAfterSec, byIp.ok ? 0 : byIp.retryAfterSec);

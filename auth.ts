@@ -28,8 +28,8 @@ export const guestEnabled =
   (!isProd && process.env.ENABLE_GUEST_LOGIN === undefined && !githubEnabled && !googleEnabled);
 
 const providers: Provider[] = [];
-if (githubEnabled) providers.push(GitHub);
 if (googleEnabled) providers.push(Google);
+if (githubEnabled) providers.push(GitHub);
 if (guestEnabled) {
   providers.push(
     Credentials({
@@ -54,6 +54,13 @@ export const config: NextAuthConfig = {
   session: { strategy: "jwt", maxAge: 60 * 60 * 8 },
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
+    // The cookie keeps only what the app uses: the account's ID and display name.
+    // Google and GitHub also send an email address and a profile photo; those are dropped here.
+    jwt({ token }) {
+      delete token.email;
+      delete token.picture;
+      return token;
+    },
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
       if (!PROTECTED.test(pathname) || auth?.user) return true;

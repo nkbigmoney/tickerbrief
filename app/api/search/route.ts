@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const q = cleanQuery(new URL(req.url).searchParams.get("q"));
   if (!q) return NextResponse.json({ results: [] }, { headers });
 
-  const limit = searchLimiter(`u:${session.user.email ?? session.user.id ?? "anon"}`);
+  const limit = searchLimiter(`u:${session.user.id ?? "anon"}`);
   if (!limit.ok) {
     headers["Retry-After"] = String(limit.retryAfterSec);
     return NextResponse.json({ error: "Too many searches. Slow down a little." }, { status: 429, headers });
