@@ -110,7 +110,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           ? `Signing in with ${via} shares your name and email address with TickerBrief. Only your name and an account ID are kept, in an encrypted cookie that expires after 8 hours.`
           : "A guest session keeps only the name you type, in an encrypted cookie that expires after 8 hours."}{" "}
         {oauth && guestEnabled ? "A guest session keeps just the name you type. " : ""}
-        No passwords are collected and no account is stored on a server.
+        No passwords are collected and no account is stored on a server. <a href="/privacy">Privacy</a>
       </p>
     </div>
   );
