@@ -35,7 +35,7 @@ export function shape(company: Awaited<ReturnType<typeof getCompany>>, priceFact
 }
 
 /** Auth check, input validation and rate limiting in front of every company lookup. */
-export async function guardedLookup(rawTicker: string): Promise<Lookup> {
+export async function guardedLookup(rawTicker: string, opts: { cashFlow?: boolean } = {}): Promise<Lookup> {
   const session = await auth();
   if (!session?.user) return { ok: false, status: 401, message: "Sign in required." };
 
@@ -57,7 +57,7 @@ export async function guardedLookup(rawTicker: string): Promise<Lookup> {
 
   const settings = Promise.all([getRates(), getPrefs()]);
   try {
-    const [raw, [rates, prefs]] = await Promise.all([getCompany(symbol), settings]);
+    const [raw, [rates, prefs]] = await Promise.all([getCompany(symbol, opts), settings]);
     // Everything downstream (grades, text, charts) works in the user's display currency.
     const company = convertCompany(raw, rates, prefs.currency);
     if (!company.years.length) return { ok: false, status: 404, message: `No annual statements found for ${symbol}.` };

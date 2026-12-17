@@ -11,7 +11,7 @@ import { cleanWatchlist, sinceAdded } from "@/lib/watchlist";
 import { glossaryEntry } from "@/lib/glossary";
 import { compareCommand, compareLink, matchPages, resolveName, splitNames } from "@/lib/palette";
 import { checkPortfolio, compareCheckups, positionFromBrief, positionFromListing, sectorOf, withExtra, type Position } from "@/lib/portfolio";
-import { DEFAULT_PREFS, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
+import { CASH_FLOW_SECTIONS, DEFAULT_PREFS, needsCashFlow, parsePrefs, SECTION_GROUPS, SECTIONS } from "@/lib/prefs";
 import type { CompanyData, Listing, YearRow } from "@/lib/types";
 import { cleanKey, maskKey } from "@/lib/userkey";
 
@@ -434,5 +434,15 @@ describe("today's biggest moves", () => {
     expect(SECTION_GROUPS.map((g) => g.where)).toContain("dashboard");
     expect(parsePrefs(JSON.stringify({ hide: ["movers"] })).hide).toEqual(["movers"]);
     expect(SECTIONS.find((s) => s.id === "sand")).toMatchObject({ where: "home" });
+  });
+});
+
+describe("switched-off sections cost no data requests", () => {
+  it("only asks for the cash flow statement while a section that uses it is switched on", () => {
+    const ids: readonly string[] = SECTIONS.filter((s) => s.where === "company").map((s) => s.id);
+    for (const id of CASH_FLOW_SECTIONS) expect(ids).toContain(id);
+    expect(needsCashFlow(DEFAULT_PREFS.hide)).toBe(true);
+    expect(needsCashFlow(["cash", "dividends", "flags"])).toBe(true);
+    expect(needsCashFlow(["changes", "cash", "dividends", "flags", "price"])).toBe(false);
   });
 });

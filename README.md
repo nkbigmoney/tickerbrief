@@ -93,7 +93,7 @@ Turn on at least one sign-in method, or nobody can get in.
 2. Put it in `.env.local` (and later in Vercel) as `FMP_API_KEY=your_key`.
 3. Restart the app. The dashboard will say "Live data is on".
 
-The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. The profile is asked for first, so a fund or a mistyped ticker costs one request, not four. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. The price history costs one request per company (cached six hours) and is shared by the share price chart, "ups and downs", the P/E history and the Compare chart. "Similar companies" costs one per company outside the built-in groups (cached a day). All of these can be switched off in Settings. Public share pages are limited to 20 a minute per visitor so strangers cannot use up the quota. If the limit is hit, the four demo companies keep working.
+The free plan allows 250 requests a day and up to five years of annual statements for US companies. One company costs four requests (profile, income statement, balance sheet, cash flow), and results are cached for six hours, so that is roughly 60 new companies a day. The profile is asked for first, so a fund or a mistyped ticker costs one request, not four. Sections switched off in Settings cost nothing: with Profit vs cash, Dividends and buybacks, Warning signs and What changed this year all off, the cash flow statement is skipped, and the same goes for the price history, similar companies, today's biggest moves and the compare chart. Name searches that the built-in list cannot answer cost one more request each and are cached for a day. The price history costs one request per company (cached six hours) and is shared by the share price chart, "ups and downs", the P/E history and the Compare chart. "Similar companies" costs one per company outside the built-in groups (cached a day). All of these can be switched off in Settings. Public share pages are limited to 20 a minute per visitor so strangers cannot use up the quota. If the limit is hit, the four demo companies keep working.
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
@@ -238,7 +238,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 163 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 165 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build

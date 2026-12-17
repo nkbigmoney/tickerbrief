@@ -81,6 +81,16 @@ describe("getCompany", () => {
     }
   });
 
+  it("skips the cash flow statement when the page asking has no use for it", async () => {
+    vi.stubEnv("FMP_API_KEY", "test-key-123");
+    fetchMock.mockImplementation(async (url: URL) => json(url.pathname.endsWith("/profile") ? profile : url.pathname.endsWith("/income-statement") ? income : balance));
+    const c = await getCompany("NVDA", { cashFlow: false });
+    expect(c.source).toBe("live");
+    const paths = fetchMock.mock.calls.map((call) => (call[0] as URL).pathname).sort();
+    expect(paths).toEqual(["/stable/balance-sheet-statement", "/stable/income-statement", "/stable/profile"]);
+    expect(c.years.every((y) => y.operatingCashFlow === undefined)).toBe(true);
+  });
+
   it("explains plan limits, quota and bad keys without leaking the key", async () => {
     vi.stubEnv("FMP_API_KEY", "test-key-123");
     for (const [status, expected] of [[402, 404], [429, 503], [401, 502], [500, 502]] as const) {

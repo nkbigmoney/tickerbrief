@@ -263,7 +263,7 @@ function unbriefable(symbol: string, profile: Rec[], cause: CompanyError): Compa
 const noStatements = new Map<string, { until: number; why: string }>();
 const REMEMBER_MS = 6 * 60 * 60 * 1000;
 
-async function fetchLive(symbol: string): Promise<CompanyData> {
+async function fetchLive(symbol: string, cashFlow: boolean): Promise<CompanyData> {
   // The profile comes first: an unknown ticker stops here, and a fund has no statements to ask for.
   // Either way that is one request instead of four.
   const profile = await fmp("profile", { symbol });
@@ -278,8 +278,9 @@ async function fetchLive(symbol: string): Promise<CompanyData> {
     const rows = await Promise.all([
       fmp("income-statement", { symbol, limit: "5" }),
       fmp("balance-sheet-statement", { symbol, limit: "5" }),
-      // Optional: the brief still works without it, the profit vs cash section just stays hidden.
-      fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]),
+      // Optional: the brief still works without it, the sections built from it just stay hidden. It is skipped
+      // altogether when the page asking has every one of those sections switched off.
+      cashFlow ? fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]) : Promise.resolve([] as Rec[]),
     ]);
     return mapLive(symbol, profile, ...rows);
   } catch (err) {
@@ -293,8 +294,11 @@ async function fetchLive(symbol: string): Promise<CompanyData> {
   }
 }
 
-/** Symbol must already be validated with parseTicker(). */
-export async function getCompany(symbol: string): Promise<CompanyData> {
+/**
+ * Symbol must already be validated with parseTicker(). Pass `cashFlow: false` to skip the cash flow statement
+ * when nothing on the page will use it, saving one request.
+ */
+export async function getCompany(symbol: string, { cashFlow = true }: { cashFlow?: boolean } = {}): Promise<CompanyData> {
   const demo = DEMO[symbol];
   if (!(await liveAvailable())) {
     if (demo) return demo;
@@ -304,7 +308,7 @@ export async function getCompany(symbol: string): Promise<CompanyData> {
     );
   }
   try {
-    return await fetchLive(symbol);
+    return await fetchLive(symbol, cashFlow);
   } catch (err) {
     // The four demo companies always render, even if the provider is down or over quota.
     if (demo) return { ...demo, note: `Live data was unavailable just now, so this page shows demo data instead. ${demo.note ?? ""}`.trim() };

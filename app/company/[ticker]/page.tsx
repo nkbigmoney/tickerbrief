@@ -35,7 +35,7 @@ import { biggestFall, growthSince, yearRange } from "@/lib/prices";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 import { guardedLookup } from "@/lib/guard";
 import { shortName } from "@/lib/metrics";
-import { SECTIONS } from "@/lib/prefs";
+import { needsCashFlow, SECTIONS } from "@/lib/prefs";
 import { getPrefs } from "@/lib/prefs-server";
 import { parseTicker } from "@/lib/validate";
 
@@ -47,7 +47,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function CompanyPage({ params }: Params) {
-  const result = await guardedLookup((await params).ticker);
+  const prefs = await getPrefs();
+  // Sections switched off in Settings don't cost data requests: the cash flow statement is only asked for when
+  // something on the page uses it, and the same goes for similar companies and the price history below.
+  const result = await guardedLookup((await params).ticker, { cashFlow: needsCashFlow(prefs.hide) });
   if (!result.ok) {
     if (result.status === 401) redirect("/signin");
     const l = result.listing;
@@ -77,7 +80,6 @@ export default async function CompanyPage({ params }: Params) {
     );
   }
 
-  const prefs = await getPrefs();
   const { company: c, metrics: m, scorecard, summary, strength, priceFactor } = result.data;
   const last = c.years[c.years.length - 1];
   const short = shortName(c.name);

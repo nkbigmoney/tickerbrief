@@ -45,6 +45,17 @@ export const SECTIONS = [
   { id: "pfwhatif", where: "portfolio", label: "What if I added…", hint: "try a company and see how your mix would change" },
 ] as const;
 
+/**
+ * Company-page sections built partly from the cash flow statement. When every one of them is switched off,
+ * the company page doesn't ask the data provider for that statement at all.
+ */
+export const CASH_FLOW_SECTIONS = ["cash", "dividends", "flags", "changes"] as const;
+
+/** Whether the company page needs the cash flow statement, given the sections switched off. */
+export function needsCashFlow(hide: readonly string[]): boolean {
+  return CASH_FLOW_SECTIONS.some((id) => !hide.includes(id));
+}
+
 export const SECTION_GROUPS = [
   { where: "home", title: "Home page" },
   { where: "dashboard", title: "Dashboard" },
