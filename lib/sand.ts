@@ -6,6 +6,8 @@ const SHADES = 8;
 /** How far the pointer's dent reaches, and how far it bends the ripples (radians). */
 const REACH = 130;
 const PRESS = 7;
+/** How strong the sand in the top bar is, next to the sand on the page. */
+const MAST_DIM = 0.5;
 
 /** A fixed pseudo-random number in [0, 1) for each grain, so the sand doesn't shimmer. */
 function grain(a: number, b: number): number {
@@ -13,14 +15,24 @@ function grain(a: number, b: number): number {
   return x - Math.floor(x);
 }
 
+/** One canvas the sand is drawn into: the page behind everything, or the strip inside the top bar. */
+type Layer = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; top: number; w: number; h: number; dim: number };
+
 /**
  * Wind ripples in sand, drawn as fine grains in the page's own text colour at low strength, behind the
  * home page. The ripples drift slowly, shift a little as the page scrolls, and part around the pointer.
  * With reduced motion it is a still picture. Returns a function that stops it.
+ *
+ * `mast` is an optional second canvas inside the top bar. The top bar's frosted glass would blur the page's
+ * sand away, so the same sand is drawn again on top of the glass, more faintly, lining up with the page's.
  */
-export function startSand(canvas: HTMLCanvasElement): () => void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
+export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | null): () => void {
+  const layers: Layer[] = [];
+  for (const [c, dim] of [[canvas, 1], [mast, MAST_DIM]] as const) {
+    const ctx = c?.getContext("2d");
+    if (c && ctx) layers.push({ canvas: c, ctx, top: 0, w: 0, h: 0, dim });
+  }
+  if (!layers.length) return () => {};
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let w = 0;
@@ -45,9 +57,14 @@ export function startSand(canvas: HTMLCanvasElement): () => void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth;
     h = window.innerHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const l of layers) {
+      const box = l.canvas.getBoundingClientRect();
+      l.w = Math.max(1, box.width);
+      l.h = Math.max(1, box.height);
+      l.canvas.width = Math.round(l.w * dpr);
+      l.canvas.height = Math.round(l.h * dpr);
+      l.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     const most = Math.ceil((h / STEP + 3) * (w / STEP + 3));
     for (const b of buckets) {
       b.xs = new Float32Array(most);
@@ -56,22 +73,33 @@ export function startSand(canvas: HTMLCanvasElement): () => void {
   };
 
   const draw = () => {
-    ctx.clearRect(0, 0, w, h);
     pointer.x += (pointer.tx - pointer.x) * 0.14;
     pointer.y += (pointer.ty - pointer.y) * 0.14;
     pointer.on += (pointer.target - pointer.on) * 0.06;
+    for (const l of layers) {
+      // The top bar stays at the top of the window, but read where it is in case anything moves it.
+      l.top = l.canvas === canvas ? 0 : l.canvas.getBoundingClientRect().top;
+      paint(l);
+    }
+  };
+
+  /** Draws the part of the sand that falls inside one layer. Positions are worked out in window coordinates. */
+  const paint = (l: Layer) => {
+    const { ctx } = l;
+    ctx.clearRect(0, 0, l.w, l.h);
     for (const b of buckets) b.n = 0;
 
     // Scrolling moves the sand a little, slower than the page, for a sense of depth.
     const scroll = window.scrollY * 0.18;
     const shift = scroll % STEP;
     const first = Math.floor(scroll / STEP);
-    const rows = Math.ceil(h / STEP) + 2;
+    const from = Math.floor((l.top + shift) / STEP) - 1;
+    const to = Math.ceil((l.top + l.h + shift) / STEP) + 1;
     const cols = Math.ceil(w / STEP) + 2;
     const t = time;
     const near = pointer.on > 0.01;
 
-    for (let j = -1; j < rows; j++) {
+    for (let j = from; j < to; j++) {
       const r = j + first;
       const gy = j * STEP - shift;
       const sy = r * STEP;
@@ -104,7 +132,7 @@ export function startSand(canvas: HTMLCanvasElement): () => void {
         const level = Math.min(SHADES - 1, Math.floor((0.2 + 0.8 * lit) * Math.min(1, fade + touch) * SHADES));
         const b = buckets[level];
         b.xs[b.n] = x;
-        b.ys[b.n] = y;
+        b.ys[b.n] = y - l.top;
         b.n++;
       }
     }
@@ -112,7 +140,7 @@ export function startSand(canvas: HTMLCanvasElement): () => void {
     for (let s = 0; s < SHADES; s++) {
       const b = buckets[s];
       if (!b.n) continue;
-      ctx.fillStyle = `rgba(${rgb}, ${(strength * (s + 1)) / SHADES})`;
+      ctx.fillStyle = `rgba(${rgb}, ${(strength * l.dim * (s + 1)) / SHADES})`;
       ctx.beginPath();
       for (let k = 0; k < b.n; k++) ctx.rect(b.xs[k], b.ys[k], 1.4, 1.4);
       ctx.fill();

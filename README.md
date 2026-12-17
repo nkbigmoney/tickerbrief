@@ -40,7 +40,7 @@ Financial statements and earnings, made simple.
 - **Words explained where they appear.** On the company page, the measure names and labels like Company value or Debt are glossary words: point at one or tap it for a short explanation, with links to the glossary and Wikipedia.
 - **Since you added it.** Each watchlist company shows how its price and buy strength have moved since you saved it.
 - **Today's biggest moves.** The dashboard lists the day's five biggest rises and five biggest falls among shares on the New York Stock Exchange and Nasdaq priced at $5 or more, so penny stocks and over-the-counter shares stay out. Two requests, cached for an hour. It only appears with live data, and only if the data plan offers the lists. It can be switched off in Settings.
-- **Moving sand.** The home page sits on a faint pattern of wind ripples in sand, drawn in the page's own colours, that drifts slowly and parts around the pointer. It holds still for anyone who has reduced motion turned on, is left out when printing, and can be switched off in Settings.
+- **Moving sand.** The home page sits on a faint pattern of wind ripples in sand, drawn in the page's own colours, that drifts slowly and parts around the pointer. A fainter strip of the same sand runs through the top bar. It holds still for anyone who has reduced motion turned on, is left out when printing, and can be switched off in Settings.
 - **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.

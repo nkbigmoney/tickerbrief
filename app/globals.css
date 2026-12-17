@@ -116,6 +116,8 @@ code { font-family: var(--mono); font-size: 0.9em; padding: 1px 5px; border-radi
 main.wrap { min-height: calc(100vh - 64px); }
 /* Home page sand: a fixed canvas behind everything. The body steps aside so the canvas shows above the page colour. */
 .sand { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+/* The top bar's own strip of sand: above its frosted glass, below its links. */
+.sand.sand-mast { position: absolute; }
 :root:has(.sand) body { background: transparent; }
 
 .kicker { font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
