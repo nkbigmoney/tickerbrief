@@ -19,20 +19,32 @@ export async function Masthead() {
   const user = session?.user;
   return (
     <header className="mast">
-      <div className="wrap mast-in">
+      <div className="mast-in">
         <Link href={user ? "/dashboard" : "/"} className="brand" aria-label={user ? "TickerBrief dashboard" : "TickerBrief home"}>
           <LogoMark />
           <span>Ticker<span className="brand-b">Brief</span></span>
         </Link>
-        <nav className="mast-right">
+        <nav className="mast-nav" aria-label="Main">
           {user ? (
             <>
-              <CommandSearch />
               <Link href="/dashboard" className="navlink hide-xs">Dashboard</Link>
               <Link href="/compare" className="navlink">Compare</Link>
               <Link href="/portfolio" className="navlink">Portfolio</Link>
               <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
               <Link href="/settings" className="navlink">Settings</Link>
+            </>
+          ) : (
+            <>
+              <a href="/#how" className="navlink hide-sm">How it works</a>
+              <a href="/#samples" className="navlink hide-sm">Sample briefs</a>
+              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
+            </>
+          )}
+        </nav>
+        <div className="mast-right">
+          {user ? (
+            <>
+              <CommandSearch />
               <SlashSearch />
               <form
                 action={async () => {
@@ -45,13 +57,11 @@ export async function Masthead() {
             </>
           ) : (
             <>
-              <a href="/#how" className="navlink hide-sm">How it works</a>
-              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
               <Link href="/signin" className="navlink">Log in</Link>
               <Link href="/signin" className="btn sm">Get started</Link>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

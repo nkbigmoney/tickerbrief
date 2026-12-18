@@ -16,7 +16,7 @@ function grain(a: number, b: number): number {
 }
 
 /** One canvas the sand is drawn into: the page behind everything, or the strip inside the top bar. */
-type Layer = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; top: number; w: number; h: number; dim: number };
+type Layer = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; left: number; top: number; w: number; h: number; dim: number };
 
 /**
  * Wind ripples in sand, drawn as fine grains in the page's own text colour at low strength, behind the
@@ -30,7 +30,7 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
   const layers: Layer[] = [];
   for (const [c, dim] of [[canvas, 1], [mast, MAST_DIM]] as const) {
     const ctx = c?.getContext("2d");
-    if (c && ctx) layers.push({ canvas: c, ctx, top: 0, w: 0, h: 0, dim });
+    if (c && ctx) layers.push({ canvas: c, ctx, left: 0, top: 0, w: 0, h: 0, dim });
   }
   if (!layers.length) return () => {};
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -77,8 +77,12 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
     pointer.y += (pointer.ty - pointer.y) * 0.14;
     pointer.on += (pointer.target - pointer.on) * 0.06;
     for (const l of layers) {
-      // The top bar stays at the top of the window, but read where it is in case anything moves it.
-      l.top = l.canvas === canvas ? 0 : l.canvas.getBoundingClientRect().top;
+      // The top bar floats a little way in from the window's edges, so read where its strip sits.
+      if (l.canvas !== canvas) {
+        const box = l.canvas.getBoundingClientRect();
+        l.left = box.left;
+        l.top = box.top;
+      }
       paint(l);
     }
   };
@@ -95,7 +99,8 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
     const first = Math.floor(scroll / STEP);
     const from = Math.floor((l.top + shift) / STEP) - 1;
     const to = Math.ceil((l.top + l.h + shift) / STEP) + 1;
-    const cols = Math.ceil(w / STEP) + 2;
+    const colFrom = Math.floor(l.left / STEP) - 1;
+    const colTo = Math.ceil((l.left + l.w) / STEP) + 1;
     const t = time;
     const near = pointer.on > 0.01;
 
@@ -105,7 +110,7 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
       const sy = r * STEP;
       // Strongest behind the top of the page, fading towards the bottom so it never competes with the content.
       const fade = 1 - 0.65 * Math.min(1, Math.max(0, gy / h));
-      for (let i = -1; i < cols; i++) {
+      for (let i = colFrom; i < colTo; i++) {
         const g = grain(r, i);
         const x = i * STEP + (g - 0.5) * STEP;
         const y = gy + (grain(i, r) - 0.5) * STEP;
@@ -131,7 +136,7 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
         if (g > 0.18 + 0.72 * lit) continue;
         const level = Math.min(SHADES - 1, Math.floor((0.2 + 0.8 * lit) * Math.min(1, fade + touch) * SHADES));
         const b = buckets[level];
-        b.xs[b.n] = x;
+        b.xs[b.n] = x - l.left;
         b.ys[b.n] = y - l.top;
         b.n++;
       }

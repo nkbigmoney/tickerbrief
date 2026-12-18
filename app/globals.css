@@ -28,8 +28,10 @@
   /* Theme-dependent pieces. --w is the overlay colour: white on dark, near-black on light. */
   --w: 255, 255, 255;
   --mast: rgba(8, 9, 10, 0.72);
-  --btn-fg: #08090a;
+  --btn-bg: #e6e6e6;
+  --btn-fg: #2f3031;
   --btn-hover: #ffffff;
+  --btn-shadow: 0 0 0 2px rgba(0,0,0,0.5), 0 0 14px 0 rgba(255,255,255,0.19), inset 0 -1px 0.4px 0 rgba(0,0,0,0.2), inset 0 1px 0.4px 0 #fff;
   --tip-bg: rgba(20, 21, 24, 0.96);
   --notice: #f8d59a;
   --alert: #ffb4aa;
@@ -65,8 +67,10 @@
   --red-wash: rgba(207, 58, 42, 0.09);
   --w: 13, 16, 23;
   --mast: rgba(244, 245, 247, 0.8);
+  --btn-bg: #0d1017;
   --btn-fg: #ffffff;
   --btn-hover: #262b36;
+  --btn-shadow: 0 0 0 2px rgba(13,16,23,0.1), 0 4px 12px -2px rgba(13,16,23,0.3), inset 0 -1px 0.4px 0 rgba(0,0,0,0.5), inset 0 1px 0.4px 0 rgba(255,255,255,0.3);
   --tip-bg: rgba(255, 255, 255, 0.98);
   --notice: #7a4b03;
   --alert: #a12a1d;
@@ -80,8 +84,6 @@
   --cat-5: #ee7fac;
   --cat-6: #008a17;
 }
-:root[data-theme="light"] .btn { box-shadow: 0 1px 2px rgba(13, 16, 23, 0.2); }
-:root[data-theme="light"] .btn.ghost { box-shadow: none; }
 :root[data-theme="light"] .window { box-shadow: 0 30px 70px -30px rgba(13, 16, 23, 0.3); }
 :root[data-theme="light"] .tip { box-shadow: 0 10px 30px rgba(13, 16, 23, 0.14); }
 :root[data-theme="light"] .card, :root[data-theme="light"] .strength, :root[data-theme="light"] .cmp,
@@ -113,11 +115,11 @@ code { font-family: var(--mono); font-size: 0.9em; padding: 1px 5px; border-radi
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 6px; }
 
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; position: relative; }
-main.wrap { min-height: calc(100vh - 64px); }
+main.wrap { min-height: calc(100vh - 76px); }
 /* Home page sand: a fixed canvas behind everything. The body steps aside so the canvas shows above the page colour. */
 .sand { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 /* The top bar's own strip of sand: above its frosted glass, below its links. */
-.sand.sand-mast { position: absolute; }
+.sand.sand-mast { position: absolute; border-radius: inherit; }
 :root:has(.sand) body { background: transparent; }
 
 .kicker { font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
@@ -125,13 +127,18 @@ main.wrap { min-height: calc(100vh - 64px); }
 .kicker a:hover { color: var(--text); }
 
 /* Header */
+/* A floating glass bar: inset from the window's edges, rounded, with a lit top edge. */
 .mast {
-  position: sticky; top: 0; z-index: 50;
+  position: sticky; top: 12px; z-index: 50;
+  width: min(1168px, calc(100% - 24px)); margin: 12px auto 0; border-radius: 16px;
   background: var(--mast);
-  backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px);
-  border-bottom: 1px solid var(--line);
+  backdrop-filter: saturate(160%) blur(20px); -webkit-backdrop-filter: saturate(160%) blur(20px);
+  box-shadow: inset 0 0 0 1px rgba(var(--w),0.06), inset 0 1px 1px 0 rgba(var(--w),0.14), 0 6px 20px -4px var(--deep);
 }
-.mast-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; }
+/* Logo on the left, links in the middle, actions on the right. */
+.mast-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; height: 64px; padding: 0 16px 0 24px; }
+.mast-nav { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; letter-spacing: 0.2px; }
+.mast-right { justify-self: end; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .brand-mark { flex: none; display: block; }
 .intro { display: none; }
@@ -139,25 +146,24 @@ main.wrap { min-height: calc(100vh - 64px); }
 .mark-line { stroke: var(--text); }
 .mark-dot { fill: var(--green); }
 .brand-b { color: var(--muted); }
-.mast-right { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.mast-right { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; letter-spacing: 0.2px; }
 .mast-right form { margin: 0; }
-.navlink { color: var(--muted); padding: 6px 10px; border-radius: var(--r-sm); transition: color 0.15s, background 0.15s; }
+.navlink { color: var(--muted); padding: 8px 10px; border-radius: 6px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
 .navlink:hover { color: var(--text); background: rgba(var(--w),0.04); }
 
 /* Buttons and inputs */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font: 500 14px/1 var(--sans); padding: 11px 16px; border-radius: 10px; cursor: pointer; white-space: nowrap;
-  background: var(--text); color: var(--btn-fg); border: 1px solid var(--text);
-  box-shadow: 0 1px 0 rgba(var(--w),0.4) inset, 0 4px 14px rgba(0,0,0,0.3);
+  font: 500 14px/1 var(--sans); padding: 12px 16px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  background: var(--btn-bg); color: var(--btn-fg); border: 0; letter-spacing: 0.2px;
+  box-shadow: var(--btn-shadow);
   transition: background 0.2s var(--ease), transform 0.15s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s;
 }
-.btn:hover { background: var(--btn-hover); border-color: var(--btn-hover); box-shadow: 0 1px 0 rgba(var(--w),0.4) inset, 0 6px 22px rgba(var(--w),0.12); }
+.btn:hover { background: var(--btn-hover); }
 .btn:active { transform: scale(0.98); }
-.btn.ghost { background: rgba(var(--w),0.03); color: var(--text); border-color: var(--line-2); box-shadow: none; }
-.btn.ghost:hover { background: rgba(var(--w),0.07); border-color: rgba(var(--w),0.22); }
-.btn.sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
-.btn.lg { padding: 13px 20px; font-size: 15px; border-radius: 12px; }
+.btn.ghost { background: rgba(var(--w),0.04); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 1px 0 rgba(var(--w),0.06); }
+.btn.ghost:hover { background: rgba(var(--w),0.08); box-shadow: inset 0 0 0 1px rgba(var(--w),0.22), inset 0 1px 0 rgba(var(--w),0.08); }
+.btn.sm { padding: 8px 12px; font-size: 13px; }
 .btn.wide { width: 100%; }
 .btn-mark { width: 18px; height: 18px; flex: none; }
 
@@ -962,6 +968,11 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
   .legend { grid-template-columns: 1fr 1fr; }
 }
 /* Small tablets and narrow windows: the top bar's links must fit before the phone layout takes over. */
+@media (max-width: 960px) {
+  /* Too narrow to centre the links: logo on the left, links and actions packed to the right. */
+  .mast-in { display: flex; gap: 12px; padding: 0 12px 0 16px; }
+  .mast-nav { margin-left: auto; min-width: 0; }
+}
 @media (max-width: 860px) {
   .mast-search { padding: 0 8px; }
   .mast-search span, .mast-search kbd { display: none; }
@@ -1015,9 +1026,11 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
   .pie-body { flex-direction: column; align-items: stretch; }
   .pie-chart { align-self: center; }
   .set-name { flex-direction: column; }
-  .mast-in { gap: 8px; }
+  .mast { top: 8px; margin-top: 8px; width: calc(100% - 16px); border-radius: 14px; }
+  .mast-in { gap: 6px; height: 56px; padding: 0 10px 0 12px; }
   .brand span { display: none; }
-  .mast-right { gap: 0; min-width: 0; overflow-x: auto; }
+  .mast-nav { gap: 0; overflow-x: auto; font-size: 13px; }
+  .mast-right { gap: 2px; flex: none; }
   .navlink { padding: 6px 7px; }
   .navlink.hide-xs { display: none; }
   .mast-search { padding: 0 8px; margin-right: 2px; }
@@ -1063,8 +1076,10 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 5
     --red-wash: rgba(207, 58, 42, 0.09);
     --w: 13, 16, 23;
     --mast: rgba(244, 245, 247, 0.8);
+    --btn-bg: #0d1017;
     --btn-fg: #ffffff;
     --btn-hover: #262b36;
+    --btn-shadow: none;
     --tip-bg: rgba(255, 255, 255, 0.98);
     --notice: #7a4b03;
     --alert: #a12a1d;
