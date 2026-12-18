@@ -64,8 +64,11 @@ function Bars({ title, rows, currency }: { title: string; rows: { year: string; 
       <div className="yr-bars" aria-hidden="true">
         {rows.map((r, i) => (
           <div key={r.year} className={`yr${i === rows.length - 1 ? " now" : ""}`}>
-            <span className="yr-val">{fmtMoney(r.value, currency)}</span>
-            <i style={{ height: `${Math.max(4, (Math.max(r.value, 0) / top) * 100)}%` }} />
+            <div className="yr-col">
+              <i style={{ height: `${Math.max(3, (Math.max(r.value, 0) / top) * 100)}%` }}>
+                <span className="yr-val">{fmtMoney(r.value, currency)}</span>
+              </i>
+            </div>
             <span className="yr-lab">{r.year}</span>
           </div>
         ))}
@@ -186,9 +189,9 @@ export function Showcase({ symbol, name, price, currency, cards, here, parts, ye
       </div>
       <div className="dock" role="tablist" aria-label="Parts of a brief" ref={dock} onKeyDown={onKey}>
         {TABS.map((t, i) => (
-          <button key={t.id} type="button" role="tab" id={`${uid}-${t.id}`} aria-selected={i === tab} aria-controls={`${uid}-panel`} tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)}>
+          <button key={t.id} type="button" role="tab" id={`${uid}-${t.id}`} aria-label={t.label} aria-selected={i === tab} aria-controls={`${uid}-panel`} tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)}>
             {t.icon}
-            <span className="dock-tip">{t.label}</span>
+            <span className="dock-tip" aria-hidden="true">{t.label}</span>
           </button>
         ))}
       </div>

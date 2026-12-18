@@ -41,7 +41,7 @@ Financial statements and earnings, made simple.
 - **Since you added it.** Each watchlist company shows how its price and buy strength have moved since you saved it.
 - **Today's biggest moves.** The dashboard lists the day's five biggest rises and five biggest falls among shares on the New York Stock Exchange and Nasdaq priced at $5 or more, so penny stocks and over-the-counter shares stay out. Two requests, cached for an hour. It only appears with live data, and only if the data plan offers the lists. It can be switched off in Settings.
 - **Moving sand.** The home page sits on a faint pattern of wind ripples in sand, drawn in the page's own colours, that drifts slowly and parts around the pointer. A fainter strip of the same sand runs through the top bar. It holds still for anyone who has reduced motion turned on, is left out when printing, and can be switched off in Settings.
-- **Try it without signing in.** The home page links to sample briefs for the four demo companies, which open the public share pages.
+- **Try it without signing in.** The home page shows a sample brief you can click through (the scorecard, where the sales money went, five years of sales and profit, and a working what-if slider), built from the same demo data and the same code as a real brief. Below it are cards for the four demo companies, which open the public share pages.
 - **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
 - **Keyboard.** Press `/` on any page to jump to the search box.
 - **Broker import.** Load the positions CSV that Fidelity, Schwab, Vanguard, E*TRADE and most brokers export. The file is read in the browser and never uploaded.
@@ -238,7 +238,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 165 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 162 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build

@@ -95,12 +95,12 @@ export default async function Home() {
           </div>
           <div className="key fact">
             <svg viewBox="0 0 24 24" aria-hidden="true" {...ICON}><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8.5 12.5l2.5 2.5 4.5-5.5" /></svg>
-            <span><b>Graded.</b> Six measures, each with a reason.</span>
+            <span><b>Graded.</b> Each measure, with a reason.</span>
           </div>
           <span className="key extra" aria-hidden="true">1</span>
           <div className="key fact">
             <svg viewBox="0 0 24 24" aria-hidden="true" {...ICON}><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-            <span><b>Private.</b> No account kept on a server.</span>
+            <span><b>Private.</b> No account records on a server.</span>
           </div>
           <div className="key fact">
             <svg viewBox="0 0 24 24" aria-hidden="true" {...ICON}><path d="M12 4v16M5 8h14M5 8l-2 6a3 3 0 0 0 6 0L7 8M19 8l2 6a3 3 0 0 1-6 0l2-6" /></svg>
@@ -154,7 +154,7 @@ export default async function Home() {
                 <svg viewBox="0 0 24 24" aria-hidden="true" {...ICON}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
                 Search from anywhere
               </b>
-              <p>Type a name or a ticker on any page. The search box opens with one shortcut and remembers the companies you looked at last.</p>
+              <p>Type a name or a ticker on any page. One shortcut opens the search box (Ctrl K on Windows), and it remembers the companies you looked at last.</p>
             </div>
             <div className="feat-demo feat-keys" aria-hidden="true">
               <span className="cap"><i>⌘</i>command</span>
@@ -164,14 +164,14 @@ export default async function Home() {
           </div>
           <div className="feat">
             <div className="feat-demo feat-cmp" aria-hidden="true">
-              <span className="cmp-row head"><span /><b>{shortName(left.c.name)}</b><b>{shortName(right.c.name)}</b></span>
+              <span className="duo-row head"><span /><b>{shortName(left.c.name)}</b><b>{shortName(right.c.name)}</b></span>
               {pick(left, ["growth", "margin", "de"]).map((x) => {
                 const other = right.scorecard.find((y) => y.id === x.id);
                 return (
-                  <span key={x.id} className="cmp-row">
+                  <span key={x.id} className="duo-row">
                     <span>{x.label}</span>
-                    <b className={x.tone}>{x.display}</b>
-                    <b className={other?.tone}>{other?.display}</b>
+                    <b>{x.display}</b>
+                    <b>{other?.display}</b>
                   </span>
                 );
               })}
@@ -187,8 +187,8 @@ export default async function Home() {
           <div className="feat">
             <div className="feat-demo feat-pf" aria-hidden="true">
               <span className="kicker">Example portfolio, by company</span>
-              {[[shortName(briefs[0].c.name), 46], [shortName(briefs[1].c.name), 34], [shortName(main.c.name), 20]].map(([name, pct]) => (
-                <span key={name} className="pf-row">
+              {([[shortName(briefs[0].c.name), 46], [shortName(briefs[1].c.name), 34], [shortName(main.c.name), 20]] as const).map(([name, pct]) => (
+                <span key={name} className="mix-row">
                   <span>{name}</span>
                   <i><u style={{ width: `${pct}%` }} /></i>
                   <b>{pct}%</b>
@@ -225,17 +225,17 @@ export default async function Home() {
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/portfolio">Portfolio</Link>
-          <Link href="/glossary">Glossary</Link>
+          <Link href="/settings">Settings</Link>
         </div>
         <div>
           <h3>Sample briefs</h3>
           {briefs.map((b) => <Link key={b.c.symbol} href={`/share/${b.c.symbol}`}>{shortName(b.c.name)}</Link>)}
         </div>
         <div>
-          <h3>About</h3>
+          <h3>Learn</h3>
+          <a href="#how">How it works</a>
+          <Link href="/glossary">Glossary</Link>
           <Link href="/privacy">Privacy</Link>
-          <a href="https://github.com/nkbigmoney/tickerbrief" target="_blank" rel="noopener noreferrer">Source code</a>
-          <a href="https://financialmodelingprep.com/" target="_blank" rel="noopener noreferrer">Data provider</a>
         </div>
       </nav>
       <Disclaimer />
