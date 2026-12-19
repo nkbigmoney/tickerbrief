@@ -7,13 +7,23 @@ import { getRates } from "./fx";
 import { getPrefs } from "./prefs-server";
 import { buildScorecard, buildSummary, computeMetrics } from "./metrics";
 import { buildStrength } from "./strength";
-import { ipLookupLimiter, lookupLimiter, shareGlobalLimiter, shareLimiter } from "./ratelimit";
+import { ipLookupLimiter, lookupLimiter, shareGlobalLimiter, shareLimiter, shareNewCompanyLimiter } from "./ratelimit";
 import type { Listing } from "./types";
 import { parseTicker } from "./validate";
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
   return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
+}
+
+/** "1 second", "30 seconds", "2 minutes": a wait put in words. */
+function seconds(sec: number): string {
+  const s = Math.max(1, Math.ceil(sec));
+  if (s < 90) return `${s} second${s === 1 ? "" : "s"}`;
+  const m = Math.ceil(s / 60);
+  if (m < 90) return `${m} minutes`;
+  const h = Math.ceil(m / 60);
+  return `${h} hours`;
 }
 
 export type Lookup =

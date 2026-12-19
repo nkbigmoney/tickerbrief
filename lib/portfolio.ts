@@ -25,7 +25,7 @@ export type Position = {
 
 /** The parts of a company's brief a holding is built from. */
 export type BriefLike = {
-  company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "years">;
+  company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "priceCurrency" | "years">;
   // Only the exact points are needed here; the whole numbers printed on a brief are not.
   strength: Pick<Strength, "score" | "label" | "tone"> & { parts: Omit<StrengthPart, "shown">[] };
 };
