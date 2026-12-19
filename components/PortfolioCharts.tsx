@@ -1,7 +1,7 @@
 "use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { fmtMoney, fmtPct } from "@/lib/format";
+import { fmtMoney, fmtShare } from "@/lib/format";
 import { sectorOf, slicesBy, type Slice } from "@/lib/portfolio";
 import type { Row } from "@/lib/portfolio";
 
@@ -17,7 +17,7 @@ function Donut({ title, slices, currency }: { title: string; slices: Slice[]; cu
       <div className="tip">
         <b>{s.label}</b>
         <div><span>Value</span><b>{fmtMoney(s.value, currency)}</b></div>
-        <div><span>Share</span><b>{fmtPct(s.share, 0)}</b></div>
+        <div><span>Share</span><b>{fmtShare(s.share)}</b></div>
       </div>
     ) : null;
   };
@@ -25,7 +25,7 @@ function Donut({ title, slices, currency }: { title: string; slices: Slice[]; cu
     <figure className="pie" style={{ margin: 0 }}>
       <h3>{title}</h3>
       <div className="pie-body">
-        <div className="pie-chart" role="img" aria-label={`${title}: ${slices.map((s) => `${s.label} ${fmtPct(s.share, 0)}`).join(", ")}`}>
+        <div className="pie-chart" role="img" aria-label={`${title}: ${slices.map((s) => `${s.label} ${fmtShare(s.share)}`).join(", ")}`}>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie data={slices} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="96%" startAngle={90} endAngle={-270} stroke="var(--panel)" strokeWidth={2} isAnimationActive animationDuration={800}>
@@ -42,7 +42,7 @@ function Donut({ title, slices, currency }: { title: string; slices: Slice[]; cu
             <li key={s.key}>
               <i style={{ background: SLOTS[i] ?? SLOTS[SLOTS.length - 1] }} />
               <span>{s.label}</span>
-              <b>{fmtPct(s.share, 0)}</b>
+              <b>{fmtShare(s.share)}</b>
               <small>{fmtMoney(s.value, currency)}</small>
             </li>
           ))}

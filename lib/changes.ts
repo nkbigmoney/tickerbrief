@@ -1,5 +1,5 @@
 import { perShare } from "./dividends";
-import { fmtMoney, fmtPct, fmtPrice } from "./format";
+import { fmtCount, fmtMoney, fmtPct, fmtPrice } from "./format";
 import type { CompanyData, Tone } from "./types";
 
 export type Change = {
@@ -57,7 +57,9 @@ export function buildChanges(c: CompanyData): Changes | null {
     } else if (y < 0 && x >= 0) {
       [change, direction] = ["now below zero", "down"];
     } else {
-      [change, direction] = [y > x ? "smaller loss" : y < x ? "bigger loss" : "about the same", y > x ? "up" : y < x ? "down" : "flat"];
+      // Below zero in both years. Only profit below zero is a "loss"; cash flow below zero is just more or less negative.
+      const [less, more] = id === "profit" ? ["smaller loss", "bigger loss"] : ["less negative", "more negative"];
+      [change, direction] = [y > x ? less : y < x ? more : "about the same", y > x ? "up" : y < x ? "down" : "flat"];
     }
     items.push({ id, label, from: show(x), to: show(y), change, direction, tone: toneFor(direction, better, r === null || Math.abs(r) >= 0.1) });
   };
@@ -80,7 +82,7 @@ export function buildChanges(c: CompanyData): Changes | null {
   amount("debt", "Debt", a.totalDebt, b.totalDebt, "down");
   amount("cash", "Cash from running the business", a.operatingCashFlow, b.operatingCashFlow, "up");
   // Fewer shares means each one owns a bigger slice of the company.
-  amount("shares", "Number of shares", a.shares, b.shares, "down", (v) => `${(v / 1e9).toFixed(2)}B`);
+  amount("shares", "Number of shares", a.shares, b.shares, "down", fmtCount);
   const da = perShare(a);
   const db = perShare(b);
   if (da !== null && db !== null && (da > 0 || db > 0)) amount("dividend", "Dividend per share", da, db, "up", (v) => fmtPrice(v, c.currency));
@@ -88,11 +90,17 @@ export function buildChanges(c: CompanyData): Changes | null {
   // Keep the share count only when it actually moved; a flat count is not news.
   const shown = items.filter((i) => i.id !== "shares" || i.direction !== "flat");
 
-  const word = (i: Change) => (i.direction === "flat" ? "about flat" : i.change.startsWith("+") || i.change.startsWith("-") ? `${i.direction} ${i.change.slice(1)}` : i.change);
+  // One item of the summary sentence: "sales up 5.0%", "a bigger loss", "debt new this year".
+  const phrase = (i: Change) => {
+    const label = i.label.toLowerCase();
+    if (i.direction === "flat") return `${label} about flat`;
+    if (/^[+-]/.test(i.change)) return `${label} ${i.direction} ${i.change.slice(1)}`;
+    if (i.change === "smaller loss" || i.change === "bigger loss") return `a ${i.change}`;
+    if (i.change === "new") return `${label} new this year`;
+    return `${label} ${i.change}`;
+  };
   const pick = ["sales", "profit", "debt"].map((id) => shown.find((i) => i.id === id)).filter((i): i is Change => !!i);
-  const summary = pick.length
-    ? `Compared with ${a.year}: ${pick.map((i) => `${i.label.toLowerCase()} ${word(i)}`).join(", ")}.`
-    : "";
+  const summary = pick.length ? `Compared with ${a.year}: ${pick.map(phrase).join(", ")}.` : "";
 
   return { since: a.year, latest: b.year, items: shown, summary };
 }

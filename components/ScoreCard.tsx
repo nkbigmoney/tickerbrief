@@ -7,7 +7,8 @@ export function ScoreCards({ items }: { items: ScoreItem[] }) {
       {items.map((i) => (
         <article className="card" key={i.id}>
           <TermTitle id={i.id} label={i.label} className="label" />
-          <div className="val">{i.display}</div>
+          {/* The count-up animation can be mid-way through this number when the page becomes interactive. */}
+          <div className="val" suppressHydrationWarning>{i.display}</div>
           <span className={`grade ${i.tone}`}>{i.grade}</span>
           <p className="here">{i.here}</p>
           <p className="ask">

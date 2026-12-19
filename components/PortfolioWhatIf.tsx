@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { parseAmount } from "@/lib/csv";
 import type { Rates } from "@/lib/currency";
 import { fmtMoney, fmtPrice } from "@/lib/format";
 import { fetchHolding, toPosition, type Found } from "@/lib/found";
@@ -34,7 +35,7 @@ export function PortfolioWhatIf({ positions, currency, rates }: { positions: Pos
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const t = ticker.trim().toUpperCase();
-    const n = Number(amount.replace(/[,\s]/g, ""));
+    const n = parseAmount(amount) ?? NaN;
     if (!PATTERN.test(t)) return setError("Enter a ticker symbol like MSFT or VOO.");
     if (!Number.isFinite(n) || n <= 0 || n > 1e12) return setError("Enter an amount of money above zero.");
     setError("");

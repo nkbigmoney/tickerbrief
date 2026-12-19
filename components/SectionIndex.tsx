@@ -67,7 +67,7 @@ export function SectionIndex() {
     e.preventDefault(); // scroll there without adding a step to the Back button
     setOpen(false);
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: calm ? "instant" : "smooth", block: "start" });
     el.setAttribute("tabindex", "-1");
     el.focus({ preventScroll: true });
   };

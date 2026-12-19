@@ -18,6 +18,23 @@ const ERRORS: Record<string, string> = {
   default: "Sign-in did not go through. Please try again.",
 };
 
+/**
+ * Where to go after signing in: the page that sent the visitor here, when it is one of this site's own
+ * signed-in pages. Only the path and query are kept, so a crafted link can never send anyone to another site.
+ */
+function nextPath(raw: unknown): string {
+  if (typeof raw !== "string" || !raw || raw.length > 500) return "/dashboard";
+  try {
+    const u = new URL(raw, "http://internal");
+    return /^\/(dashboard|company|compare|portfolio|settings)(\/|$)/.test(u.pathname) ? u.pathname + u.search : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
+
+/** The sign-in page again with an error, still remembering where the visitor was headed. */
+const retry = (error: string, next: string) => `/signin?error=${error}${next === "/dashboard" ? "" : `&callbackUrl=${encodeURIComponent(next)}`}`;
+
 /** Google's own "G" mark, unchanged, as its sign-in guidelines ask. */
 function GoogleMark() {
   return (
@@ -40,29 +57,37 @@ function GitHubMark() {
 
 async function guestAction(formData: FormData) {
   "use server";
-  if (!signinLimiter(`signin:${await clientIp()}`).ok) redirect("/signin?error=rate");
+  const next = nextPath(formData.get("next"));
+  if (!signinLimiter(`signin:${await clientIp()}`).ok) redirect(retry("rate", next));
   const parsed = guestNameSchema.safeParse(formData.get("name"));
-  if (!parsed.success) redirect("/signin?error=name");
+  if (!parsed.success) redirect(retry("name", next));
   try {
-    await signIn("guest", { name: parsed.data, redirectTo: "/dashboard" });
+    await signIn("guest", { name: parsed.data, redirectTo: next });
   } catch (err) {
-    if (err instanceof AuthError) redirect("/signin?error=default");
+    if (err instanceof AuthError) redirect(retry("default", next));
     throw err; // Next.js redirects are thrown; let them through
   }
 }
 
 async function oauthAction(formData: FormData) {
   "use server";
-  if (!signinLimiter(`signin:${await clientIp()}`).ok) redirect("/signin?error=rate");
+  const next = nextPath(formData.get("next"));
+  if (!signinLimiter(`signin:${await clientIp()}`).ok) redirect(retry("rate", next));
   const provider = formData.get("provider");
-  if (provider !== "github" && provider !== "google") redirect("/signin?error=default");
-  await signIn(provider as string, { redirectTo: "/dashboard" });
+  if (provider !== "github" && provider !== "google") redirect(retry("default", next));
+  await signIn(provider as string, { redirectTo: next });
 }
 
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+type Search = { error?: string | string[]; callbackUrl?: string | string[] };
+
+export default async function SignIn({ searchParams }: { searchParams: Promise<Search> }) {
   const session = await auth();
-  if (session?.user) redirect("/dashboard");
-  const { error } = await searchParams;
+  const query = await searchParams;
+  const next = nextPath(query.callbackUrl);
+  if (session?.user) redirect(next);
+  const error = typeof query.error === "string" ? query.error : query.error ? "default" : undefined;
+  // Looked up as an own key only: "?error=constructor" must not reach for something built into every object.
+  const problem = error ? (Object.prototype.hasOwnProperty.call(ERRORS, error) ? ERRORS[error] : ERRORS.default) : null;
   const oauth = githubEnabled || googleEnabled;
   const none = !oauth && !guestEnabled;
   const via = [googleEnabled ? "Google" : null, githubEnabled ? "GitHub" : null].filter(Boolean).join(" or ");
@@ -71,7 +96,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
     <div className="signin">
       <h1>Sign in to TickerBrief</h1>
       <p className="sub">Signing in keeps lookups fair for everyone and lets us limit abuse of the data feed.</p>
-      {error ? <div className="alert" role="alert">{ERRORS[error] ?? ERRORS.default}</div> : null}
+      {problem ? <div className="alert" role="alert">{problem}</div> : null}
       {none ? (
         <div className="alert" role="alert">
           No sign-in method is configured. Set <code>ENABLE_GUEST_LOGIN=true</code> or add GitHub/Google OAuth keys in
@@ -81,6 +106,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
 
       {oauth ? (
         <form action={oauthAction} className="stack">
+          <input type="hidden" name="next" value={next} />
           {googleEnabled ? (
             <button className="btn wide" name="provider" value="google">
               <GoogleMark />
@@ -98,6 +124,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       {oauth && guestEnabled ? <div className="or">or</div> : null}
       {guestEnabled ? (
         <form action={guestAction} className="stack">
+          <input type="hidden" name="next" value={next} />
           <div>
             <label className="lbl" htmlFor="name">Display name</label>
             <input className="input" id="name" name="name" required maxLength={40} autoComplete="nickname" placeholder="e.g. Sam" />

@@ -65,7 +65,10 @@ function Pill({ text, tone, big = false }: { text: string; tone: Tone; big?: boo
 export default async function Image({ params }: { params: Promise<{ ticker: string }> | { ticker: string } }) {
   const { ticker } = await params;
   const [r, font] = await Promise.all([sharedBrief(ticker), fonts()]);
-  const opts = { ...size, ...(font ? { fonts: font } : {}) };
+  // By default the picture is sent as "keep for a year, never ask again", yet its address stays the same
+  // while the price and score move. An hour is long enough for link previews and short enough to stay true.
+  const base = { ...size, ...(font ? { fonts: font } : {}) };
+  const opts = { ...base, headers: { "cache-control": "public, max-age=3600" } };
   const frame = { fontFamily: font ? "Plex" : undefined, width: "100%", height: "100%", display: "flex", flexDirection: "column" as const, background: C.bg, color: C.text, padding: "56px 64px", backgroundImage: "radial-gradient(circle at 50% 0%, rgba(62,207,142,0.16), rgba(8,9,10,0) 60%)" };
 
   if (!r.ok) {
@@ -76,7 +79,8 @@ export default async function Image({ params }: { params: Promise<{ ticker: stri
           <div style={{ display: "flex", fontSize: 44, fontWeight: 600, letterSpacing: -1 }}>What the numbers say, in plain English.</div>
         </div>
       ),
-      opts,
+      // The stand-in for a brief that could not be loaded just now must not be kept at all.
+      { ...base, headers: { "cache-control": "no-store" } },
     );
   }
 
@@ -91,10 +95,11 @@ export default async function Image({ params }: { params: Promise<{ ticker: stri
           <Logo />
           <div style={{ display: "flex", fontSize: 22, color: C.muted }}>Company brief</div>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 52 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 52, gap: 32 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 24, color: C.muted }}>{`${c.symbol}, ${fmtPrice(c.price, c.currency)}`}</div>
-            <div style={{ display: "flex", fontSize: 62, fontWeight: 600, letterSpacing: -2, marginTop: 6 }}>{name}</div>
+            <div style={{ display: "flex", fontSize: 24, color: C.muted }}>{`${c.symbol}, ${fmtPrice(c.price, c.priceCurrency ?? c.currency)}`}</div>
+            {/* Nothing here shrinks to fit, so a long name is set smaller to leave the score its room. */}
+            <div style={{ display: "flex", fontSize: name.length > 24 ? 44 : 62, fontWeight: 600, letterSpacing: name.length > 24 ? -1 : -2, marginTop: 6 }}>{name}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
             <div style={{ display: "flex", fontSize: 22, color: C.muted }}>Buy strength</div>

@@ -94,7 +94,8 @@ export function DataKeyPanel({ saved }: { saved: string | null }) {
       </div>
       <p className="set-key-note">
         The key is tried once when you save it, then kept in this browser in a form the page cannot read back. It is sent to TickerBrief only to fetch
-        your data, and is never stored there, shown again or put in a backup file.
+        your data. The site keeps no copy on your account, never shows it again and never puts it in a backup file; the address of each data request,
+        which includes the key, can sit in the server&apos;s short-term cache of answers for up to a day.
       </p>
     </section>
   );

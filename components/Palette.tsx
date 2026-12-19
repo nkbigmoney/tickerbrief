@@ -59,6 +59,7 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
   // Ask the server for suggestions a moment after typing stops.
   useEffect(() => {
     if (!query) {
+      seq.current++; // an answer still on its way belongs to text that has since been cleared
       setResults([]);
       setResultsFor("");
       setSearching(false);
@@ -285,7 +286,10 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
                 e.preventDefault();
                 if (!rows.length) return;
                 const step = e.key === "ArrowDown" ? 1 : -1;
-                setActive(cur < 0 ? (step > 0 ? 0 : rows.length - 1) : (cur + step + rows.length) % rows.length);
+                const next = cur < 0 ? (step > 0 ? 0 : rows.length - 1) : (cur + step + rows.length) % rows.length;
+                setActive(next);
+                // The list scrolls on a short window: keep the highlighted row in sight.
+                document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
               } else if (e.key === "Backspace" && value === "" && comparing) {
                 e.preventDefault();
                 setNote("");
@@ -316,7 +320,7 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
         {!query && rows.length ? (
           <div className="suggest-head">
             <span>Recently viewed</span>
-            <button type="button" onClick={clear}>Clear</button>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { clear(); input.current?.focus(); }}>Clear</button>
           </div>
         ) : null}
         <ul id={listId} role="listbox" aria-label={comparing ? "Companies to add" : "Results"}>
@@ -328,7 +332,8 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
               aria-selected={i === cur}
               className={i === cur ? "on" : undefined}
               onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
+              // Only a pointer that actually moves picks a row: one that happens to be resting where the list appears does not.
+              onMouseMove={() => { if (cur !== i) setActive(i); }}
               onClick={() => choose(r)}
             >
               {r.kind === "page" ? (

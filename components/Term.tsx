@@ -25,6 +25,8 @@ export function Term({ id, children, icon = false }: { id: string; children: Rea
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const timer = useRef<number | null>(null);
+  // Set when the card was opened from the keyboard, so focus can follow it there.
+  const viaKeys = useRef(false);
   const [open, setOpen] = useState(false);
   // Pinned means opened by a click or tap: it stays until closed, rather than following the pointer.
   const [pinned, setPinned] = useState(false);
@@ -74,6 +76,14 @@ export function Term({ id, children, icon = false }: { id: string; children: Rea
   useLayoutEffect(() => {
     if (open) place();
   }, [open, place]);
+
+  // The card sits at the very end of the page, far from the word in tab order. When it was opened from the
+  // keyboard, focus goes into it, so its text is read out and its links are the next stops.
+  useLayoutEffect(() => {
+    if (!open || !pos || !viaKeys.current) return;
+    viaKeys.current = false;
+    pop.current?.focus({ preventScroll: true });
+  }, [open, pos]);
 
   // While open the card follows the word as the page scrolls, and closes once the word is off screen.
   useEffect(() => {
@@ -141,8 +151,9 @@ export function Term({ id, children, icon = false }: { id: string; children: Rea
         aria-controls={open ? popId : undefined}
         onPointerEnter={enter}
         onPointerLeave={leave}
-        onClick={() => {
+        onClick={(e) => {
           if (open && pinned) return close();
+          viaKeys.current = e.detail === 0; // Enter or Space, not a pointer
           show();
           setPinned(true);
         }}
@@ -163,6 +174,18 @@ export function Term({ id, children, icon = false }: { id: string; children: Rea
               style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0, visibility: "hidden" }}
               onPointerEnter={enter}
               onPointerLeave={leave}
+              tabIndex={-1}
+              onKeyDown={(e) => {
+                // Tabbing past either end of the card goes back to the word, not off the end of the page.
+                if (e.key !== "Tab") return;
+                const stops = Array.from(pop.current?.querySelectorAll<HTMLElement>("a[href]") ?? []);
+                const at = document.activeElement;
+                const leaving = e.shiftKey ? at === pop.current || at === stops[0] : at === stops[stops.length - 1] || (at === pop.current && !stops.length);
+                if (!leaving) return;
+                e.preventDefault();
+                close();
+                btn.current?.focus();
+              }}
             >
               <b>{entry?.term ?? TERMS[id]?.title}</b>
               {entry?.also ? <span className="term-also">Also called {alsoCalled(entry.also)}</span> : null}

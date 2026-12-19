@@ -188,9 +188,11 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
   const onUp = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") onLeave();
   };
+  // Resizing wipes the canvas, and the loop only paints every other frame, so paint straight away
+  // or the sand flickers for as long as the window edge is being dragged.
   const onResize = () => {
     resize();
-    if (still.matches) draw();
+    draw();
   };
   const onScroll = () => {
     if (still.matches) draw();

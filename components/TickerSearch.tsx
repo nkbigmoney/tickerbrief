@@ -23,6 +23,8 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
   const [results, setResults] = useState<Suggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(-1);
+  // Enter was pressed while suggestions were still on their way: open the best one once they arrive.
+  const [wantOpen, setWantOpen] = useState(false);
   const seq = useRef(0);
 
   const query = value.trim();
@@ -32,6 +34,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
   // Ask the server for suggestions a moment after typing stops.
   useEffect(() => {
     if (!query) {
+      seq.current++; // an answer still on its way belongs to text that has since been cleared
       setResults([]);
       setSearching(false);
       return;
@@ -64,12 +67,27 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
 
   const submit = () => {
     const pick = options[active];
-    if (listOpen && pick) return go(pick.symbol);
+    // Clicking the button takes focus off the box, which closes the list. The highlighted suggestion still counts.
+    if (pick && (listOpen || query)) return go(pick.symbol);
     const t = query.toUpperCase();
     if (!t) return setError("Type a company name or a ticker like AAPL.");
+    // "nvidia" looks like a ticker too. Wait for the suggestions rather than opening a company called NVIDIA.
+    if (searching) {
+      setWantOpen(true);
+      return setError("Searching…");
+    }
     if (PATTERN.test(t)) return go(t);
-    setError(searching ? "Still searching…" : "No company found by that name. Try its ticker, like AAPL.");
+    setError("No company found by that name. Try its ticker, like AAPL.");
   };
+
+  useEffect(() => {
+    if (!wantOpen || searching) return;
+    setWantOpen(false);
+    setError("");
+    submit();
+    // Runs when the search settles; submit reads the suggestions from that same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantOpen, searching]);
 
   return (
     <form
@@ -90,6 +108,7 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
             setError("");
             setOpen(true);
             setActive(-1);
+            setWantOpen(false);
           }}
           onClick={() => setOpen(true)}
           onBlur={() => setOpen(false)}
@@ -99,16 +118,20 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
               setOpen(true);
               if (!options.length) return;
               const step = e.key === "ArrowDown" ? 1 : -1;
-              setActive((i) => (i + step + options.length) % options.length);
+              // With nothing highlighted yet, Up starts from the bottom row and Down from the top.
+              setActive((i) => (i < 0 ? (step > 0 ? 0 : options.length - 1) : (i + step + options.length) % options.length));
             } else if (e.key === "Escape") {
+              // Dismissing the suggestions means "take what I typed", so nothing stays highlighted.
               setOpen(false);
+              setActive(-1);
+              setWantOpen(false);
             }
           }}
           placeholder="Apple or AAPL"
           role="combobox"
           aria-label="Company name or ticker symbol"
           aria-expanded={listOpen}
-          aria-controls={listId}
+          aria-controls={listOpen ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={listOpen && active >= 0 ? `${listId}-${active}` : undefined}
           aria-describedby={`${listId}-err`}
@@ -136,7 +159,8 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
                 aria-selected={i === active}
                 className={i === active ? "on" : undefined}
                 onMouseDown={(e) => e.preventDefault()}
-                onMouseEnter={() => setActive(i)}
+                // Only a pointer that actually moves picks a row: one that happens to be resting where the list appears does not.
+                onMouseMove={() => { if (active !== i) setActive(i); }}
                 onClick={() => go(o.symbol)}
               >
                 {o.recent ? (

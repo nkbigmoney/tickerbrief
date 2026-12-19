@@ -48,10 +48,13 @@ export async function guardedLookup(rawTicker: string, opts: { cashFlow?: boolea
   const symbol = parseTicker(decoded);
   if (!symbol) return { ok: false, status: 400, message: "That does not look like a ticker symbol. Try something like AAPL or BRK.B." };
 
+  // The shared per-address count is only touched by someone still inside their own limit,
+  // so one person over theirs cannot use up the allowance of everyone else on the same network.
   const byUser = lookupLimiter(`u:${session.user.id ?? "anon"}`);
-  const byIp = ipLookupLimiter(`ip:${await clientIp()}`);
-  if (!byUser.ok || !byIp.ok) {
-    const retryAfterSec = Math.max(byUser.ok ? 0 : byUser.retryAfterSec, byIp.ok ? 0 : byIp.retryAfterSec);
+  const byIp = byUser.ok ? ipLookupLimiter(`ip:${await clientIp()}`) : null;
+  const refused = !byUser.ok ? byUser : byIp && !byIp.ok ? byIp : null;
+  if (refused) {
+    const retryAfterSec = refused.retryAfterSec;
     return { ok: false, status: 429, message: `Too many lookups. Try again in ${retryAfterSec} seconds.`, retryAfterSec };
   }
 
@@ -76,7 +79,7 @@ export async function guardedLookup(rawTicker: string, opts: { cashFlow?: boolea
 
 /**
  * For public share pages and their preview images: no sign-in, tighter limits, and figures
- * left in the company's own currency so every viewer sees the same thing.
+ * in the currency the shares trade in, so every viewer sees the same thing.
  */
 export async function publicLookup(rawTicker: string): Promise<Lookup> {
   let decoded = rawTicker;
@@ -88,15 +91,22 @@ export async function publicLookup(rawTicker: string): Promise<Lookup> {
   const symbol = parseTicker(decoded);
   if (!symbol) return { ok: false, status: 400, message: "That does not look like a ticker symbol." };
 
+  // A visitor already over their own limit must not count toward the limit everyone shares,
+  // or one busy address could shut the share pages for every other visitor.
   const byIp = shareLimiter(`ip:${await clientIp()}`);
-  const all = shareGlobalLimiter("all");
-  if (!byIp.ok || !all.ok) {
-    const retryAfterSec = byIp.ok ? all.retryAfterSec : byIp.retryAfterSec;
+  const refused = !byIp.ok ? byIp : shareGlobalLimiter("all");
+  if (!refused.ok) {
+    const retryAfterSec = refused.retryAfterSec;
     return { ok: false, status: 429, message: `Too many requests. Try again in ${retryAfterSec} seconds.`, retryAfterSec };
   }
   try {
-    const company = await getCompany(symbol);
-    if (!company.years.length) return { ok: false, status: 404, message: `No annual statements found for ${symbol}.` };
+    // Nothing on a share page is built from the cash flow statement, so it is not asked for.
+    const raw = await getCompany(symbol, { cashFlow: false });
+    if (!raw.years.length) return { ok: false, status: 404, message: `No annual statements found for ${symbol}.` };
+    // Some companies report in one currency and trade in another (a Chinese company listed in New York).
+    // Their figures are put into the trading currency, so the price and the profit are never a mix of the two.
+    const traded = raw.priceCurrency ?? raw.currency;
+    const company = traded === raw.currency ? raw : convertCompany(raw, await getRates(), traded);
     return { ok: true, data: shape(company) };
   } catch (err) {
     if (err instanceof CompanyError) return { ok: false, status: err.status, message: err.message };

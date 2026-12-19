@@ -1,4 +1,4 @@
-import { fmtMoney, fmtPct } from "./format";
+import { fmtCount, fmtMoney, fmtPct } from "./format";
 import { shortName } from "./metrics";
 import type { CompanyData } from "./types";
 
@@ -41,7 +41,7 @@ export function buildFlags(c: CompanyData): Flags {
       flags.push({
         id: "dilution",
         title: "More shares each year",
-        detail: `The number of shares went from ${((a.shares as number) / 1e9).toFixed(2)}B in ${a.year} to ${((b.shares as number) / 1e9).toFixed(2)}B in ${b.year}, about ${fmtPct(g)} more a year. Each existing share now owns a smaller slice of the company, so profit per share grows slower than profit.`,
+        detail: `The number of shares went from ${fmtCount(a.shares as number)} in ${a.year} to ${fmtCount(b.shares as number)} in ${b.year}, about ${fmtPct(g)} more a year. Each existing share now owns a smaller slice of the company, so profit per share grows slower than profit.`,
       });
     }
   }
@@ -52,10 +52,18 @@ export function buildFlags(c: CompanyData): Flags {
     checked.push("falling profit margins");
     const m = margins.slice(-4);
     if (m.every((v) => v !== null) && (m as number[]).every((v, i, a) => i === 0 || v < a[i - 1] - 0.002)) {
+      const [from, to] = [m[0] as number, m[3] as number];
+      // "Kept -5% of its sales as profit" is not a sentence: a margin below zero is a loss, so say so.
+      const story =
+        from <= 0
+          ? `${who} lost ${fmtPct(-from)} of its sales in ${ys[n - 4].year}, and more every year since: ${fmtPct(-to)} in ${last.year}.`
+          : to < 0
+            ? `${who} kept ${fmtPct(from)} of its sales as profit in ${ys[n - 4].year}, and less every year since, down to a loss of ${fmtPct(-to)} of sales in ${last.year}.`
+            : `${who} kept ${fmtPct(from)} of its sales as profit in ${ys[n - 4].year}, and less every year since: ${fmtPct(to)} in ${last.year}.`;
       flags.push({
         id: "margins",
         title: "Profit margin fell three years running",
-        detail: `${who} kept ${fmtPct(m[0])} of its sales as profit in ${ys[n - 4].year}, and less every year since: ${fmtPct(m[3])} in ${last.year}. Costs are growing faster than sales, or prices are under pressure.`,
+        detail: `${story} Costs are growing faster than sales, or prices are under pressure.`,
       });
     }
   }
@@ -67,10 +75,12 @@ export function buildFlags(c: CompanyData): Flags {
     if (first.totalDebt > 0 && last.totalDebt > 0) {
       const debt = last.totalDebt / first.totalDebt - 1;
       if (debt >= 0.25 && debt - sales >= 0.2) {
+        // Sales can have fallen: "grew -10%" would be nonsense.
+        const salesWord = sales >= 0.005 ? `grew ${fmtPct(sales, 0)}` : sales <= -0.005 ? `fell ${fmtPct(-sales, 0)}` : "stayed flat";
         flags.push({
           id: "debt",
-          title: "Debt is growing faster than sales",
-          detail: `Since ${first.year}, debt has gone from ${money(first.totalDebt)} to ${money(last.totalDebt)} (${fmtPct(debt, 0)} more) while sales grew ${fmtPct(sales, 0)}. Borrowing is outpacing the business it is meant to pay for.`,
+          title: sales <= -0.005 ? "Debt is growing while sales shrink" : "Debt is growing faster than sales",
+          detail: `Since ${first.year}, debt has gone from ${money(first.totalDebt)} to ${money(last.totalDebt)} (${fmtPct(debt, 0)} more) while sales ${salesWord}. Borrowing is outpacing the business it is meant to pay for.`,
         });
       }
     } else if (first.totalDebt <= 0 && last.totalDebt > 0.2 * last.revenue) {

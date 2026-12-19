@@ -40,7 +40,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             If you add your own data key in Settings, it is kept in a secure cookie that only the server can read, and
-            used only for your lookups.
+            used only for your lookups. It is part of each request for your data, and the server&apos;s short-term
+            cache of those requests can hold it for up to a day.
           </li>
           <li>A backup file you download contains these lists and settings. It stays on your device unless you share it.</li>
         </ul>

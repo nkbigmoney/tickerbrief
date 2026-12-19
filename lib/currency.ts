@@ -38,6 +38,7 @@ export function convertCompany(c: CompanyData, rates: Rates, target: string): Co
     currency: target,
     priceCurrency: target,
     convertedFrom: c.currency !== target ? c.currency : priceCurrency,
+    ...(c.currency !== priceCurrency ? { mixedCurrency: true as const } : {}),
     years: c.years.map((y) => ({
       year: y.year,
       revenue: y.revenue * fs,

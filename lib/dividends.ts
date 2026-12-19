@@ -73,7 +73,9 @@ export function buildDividends(c: CompanyData): DividendView | null {
   for (let i = years.length - 1; i > 0 && years[i].perShare > years[i - 1].perShare * 1.001; i--) raises++;
   const prev = years[years.length - 2];
   const cut = prev !== undefined && latest.perShare < prev.perShare * 0.95;
-  const yld = c.price > 0 && latest.perShare > 0 ? latest.perShare / c.price : null;
+  // Only when the dividend and the share price are in the same currency.
+  const sameMoney = (c.priceCurrency ?? c.currency) === c.currency;
+  const yld = sameMoney && c.price > 0 && latest.perShare > 0 ? latest.perShare / c.price : null;
   const payout = lastRow.netIncome > 0 && lastRow.dividendsPaid ? lastRow.dividendsPaid / lastRow.netIncome : null;
 
   let grade: string;
@@ -98,7 +100,9 @@ export function buildDividends(c: CompanyData): DividendView | null {
       parts.push("It paid this despite making a loss that year.");
     }
   } else {
-    parts.push(`${who} paid no dividend in ${latest.year}, after paying ${price(first.perShare)} per share in ${first.year}.`);
+    // The most recent year it did pay, not the oldest one on record.
+    const lastPaid = [...years].reverse().find((y) => y.perShare > 0) ?? first;
+    parts.push(`${who} paid no dividend in ${latest.year}, after paying ${price(lastPaid.perShare)} per share in ${lastPaid.year}.`);
   }
   if (growth !== null && span >= 2 && latest.perShare > 0) {
     parts.push(

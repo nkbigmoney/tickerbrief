@@ -70,6 +70,8 @@ export type CompanyData = {
   priceCurrency?: string;
   /** Set when the figures were converted into the display currency: the currency they came from. */
   convertedFrom?: string;
+  /** Set when the reports and the share price started out in two different currencies and were brought together. */
+  mixedCurrency?: true;
   source: "live" | "demo";
   note?: string;
   about?: About;

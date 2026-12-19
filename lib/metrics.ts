@@ -33,8 +33,11 @@ export function computeMetrics(c: CompanyData): Metrics {
   const span = ys.length - 1;
   const cagr =
     span >= 2 && first.revenue > 0 && last.revenue > 0 ? Math.pow(last.revenue / first.revenue, 1 / span) - 1 : null;
+  // A share price in dollars over a profit in yuan is not a P/E. The two only differ here when
+  // there was no exchange rate to bring them together, and then there is no honest figure to show.
+  const sameMoney = (c.priceCurrency ?? c.currency) === c.currency;
   return {
-    pe: last.eps > 0 && c.price > 0 ? c.price / last.eps : null,
+    pe: sameMoney && last.eps > 0 && c.price > 0 ? c.price / last.eps : null,
     revenueGrowth: prev ? div(last.revenue - prev.revenue, prev.revenue) : null,
     revenueCagr: cagr,
     grossMargin: div(last.grossProfit, last.revenue),
@@ -123,7 +126,8 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
   // 3. Price-to-earnings. Described, not judged: a high P/E is not "bad" and a low one is not "good".
   {
     const head = { id: "pe", label: "Price-to-earnings (P/E)", short: "price compared with profit (P/E)", meaning: `How much investors pay today for each ${S}1 the company earns in a year. A higher number means the market expects more growth.` };
-    if (m.pe === null) add(head, { ...missing(`${who} had no profit per share in ${last.year}, so P/E cannot be calculated.`), ask: "What would have to change for the company to turn a profit?" });
+    if (m.pe === null && last.eps > 0 && c.price > 0) add(head, { ...missing(`${who}'s share price is in ${c.priceCurrency} and its reports are in ${c.currency}, and there is no exchange rate here to compare the two, so P/E cannot be calculated.`), ask: "What do investors pay for each unit of profit once both are in the same currency?" });
+    else if (m.pe === null) add(head, { ...missing(`${who} had no profit per share in ${last.year}, so P/E cannot be calculated.`), ask: "What would have to change for the company to turn a profit?" });
     else {
       const g = band(
         m.pe,

@@ -12,7 +12,8 @@ function Since({ item }: { item: WatchItem }) {
   if (!s) return null;
   const moved = s.pct !== null && Math.abs(s.pct) >= 0.0005;
   const scoreMoved = s.from !== null && s.to !== null && s.from !== s.to;
-  if (!moved && !scoreMoved) return <span className="watch-since">No change since {day(s.at)}</span>;
+  // No percentage means the two prices are in different currencies: that is "cannot tell", not "no change".
+  if (!moved && !scoreMoved) return s.pct === null ? null : <span className="watch-since">No change since {day(s.at)}</span>;
   return (
     <span className="watch-since">
       {moved ? (

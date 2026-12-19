@@ -44,8 +44,8 @@ export default async function SharePage({ params }: Params) {
         <h1>{c.name}</h1>
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
-          <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
-          <span>Company value <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
+          <span>Share price <b>{fmtPrice(c.price, c.priceCurrency ?? c.currency)}</b></span>
+          <span>Company value <b>{fmtMoney(c.marketCap, c.priceCurrency ?? c.currency)}</b></span>
           <span>Latest report <b>{last.year}</b></span>
         </div>
         {c.note ? <p className="notice">{c.note}</p> : null}

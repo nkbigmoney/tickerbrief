@@ -443,6 +443,7 @@ describe("switched-off sections cost no data requests", () => {
     for (const id of CASH_FLOW_SECTIONS) expect(ids).toContain(id);
     expect(needsCashFlow(DEFAULT_PREFS.hide)).toBe(true);
     expect(needsCashFlow(["cash", "dividends", "flags"])).toBe(true);
-    expect(needsCashFlow(["changes", "cash", "dividends", "flags", "price"])).toBe(false);
+    expect(needsCashFlow(["changes", "cash", "dividends", "flags", "price"])).toBe(true);
+    expect(needsCashFlow(["changes", "cash", "dividends", "flags", "price", "ride", "pehist"])).toBe(false);
   });
 });

@@ -97,7 +97,7 @@ The free plan allows 250 requests a day and up to five years of annual statement
 
 The key is read only in `lib/company.ts`, which runs on the server. It is never sent to the browser.
 
-Visitors can also add their own key under **Settings → Your own data key**. It is checked once, kept in an http-only cookie in their browser, and used on the server for their lookups only, so they spend their own allowance instead of the site's. It is never stored on the server or included in a backup file.
+Visitors can also add their own key under **Settings → Your own data key**. It is checked once, kept in an http-only cookie in their browser, and used on the server for their lookups only, so they spend their own allowance instead of the site's. It is never saved against an account or included in a backup file; because it is part of each data request's address, it can sit in the server's short-term cache of answers for up to a day.
 
 ### Sign-in
 
@@ -138,7 +138,7 @@ What is in place:
 - **Sign-in required.** Middleware plus a second check inside each page and API route protect `/dashboard`, `/company/*` and `/api/company/*`.
 - **Sessions.** Encrypted JWT in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS) that expires after 8 hours. Auth.js and Next.js Server Actions provide CSRF protection.
 - **Input validation.** Tickers must match `^[A-Z0-9][A-Z0-9.-]{0,9}$` on the client and again on the server. Guest names and provider names are validated with Zod. Data from the provider is type-checked and length-capped before use.
-- **Rate limiting.** 30 lookups a minute per user, 120 per IP address, and 20 sign-in attempts a minute per IP address.
+- **Rate limiting.** 90 lookups a minute per user, 240 per IP address, and 20 sign-in attempts a minute per IP address.
 - **Security headers.** Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options`, Referrer-Policy and Permissions-Policy on every response.
 - **No open redirects.** Sign-in always lands on `/dashboard`.
 

@@ -1,6 +1,6 @@
 import { latestDividendPerShare } from "./dividends";
 import { fmtMoney, fmtPct } from "./format";
-import { strengthLabel, type Strength } from "./strength";
+import { strengthLabel, type Strength, type StrengthPart } from "./strength";
 import type { CompanyData, Listing, Tone } from "./types";
 
 /** One holding with everything the check-up needs. */
@@ -26,7 +26,8 @@ export type Position = {
 /** The parts of a company's brief a holding is built from. */
 export type BriefLike = {
   company: Pick<CompanyData, "name" | "sector" | "price" | "currency" | "years">;
-  strength: Pick<Strength, "score" | "label" | "tone" | "parts">;
+  // Only the exact points are needed here; the whole numbers printed on a brief are not.
+  strength: Pick<Strength, "score" | "label" | "tone"> & { parts: Omit<StrengthPart, "shown">[] };
 };
 
 /** A holding in a company that has a brief. `cost` is per share, already in the display currency. */

@@ -7,7 +7,14 @@ export type Found = { kind: "brief"; brief: BriefLike } | { kind: "listing"; lis
 
 /** Ask for one ticker. Only the ticker is sent: share counts never leave the browser. */
 export async function fetchHolding(symbol: string): Promise<Found> {
-  const res = await fetch(`/api/company/${encodeURIComponent(symbol)}`, { headers: { accept: "application/json" } });
+  const ask = () => fetch(`/api/company/${encodeURIComponent(symbol)}`, { headers: { accept: "application/json" } });
+  let res = await ask();
+  // A big portfolio can ask for more companies at once than a minute allows. Wait as long as the server says, then try once more.
+  if (res.status === 429) {
+    const wait = Math.min(Math.max(Number(res.headers.get("Retry-After")) || 5, 1), 60);
+    await new Promise((done) => setTimeout(done, wait * 1000 + 300));
+    res = await ask();
+  }
   const json = (await res.json().catch(() => null)) as (Partial<BriefLike> & { error?: string; listing?: Partial<Listing> }) | null;
   if (res.ok && json?.company && json.strength) return { kind: "brief", brief: { company: json.company, strength: json.strength } };
   const l = json?.listing;

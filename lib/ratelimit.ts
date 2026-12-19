@@ -26,10 +26,14 @@ export function createRateLimiter(limit: number, windowMs: number) {
   };
 }
 
-/** Company lookups: 30 a minute per signed-in user. */
-export const lookupLimiter = createRateLimiter(30, 60_000);
-/** Company lookups: 120 a minute per IP address (many people can share one network address). */
-export const ipLookupLimiter = createRateLimiter(120, 60_000);
+/**
+ * Company lookups: 90 a minute per signed-in user. A full portfolio is 20 lookups each time the page opens,
+ * so a lower limit locks out someone who opens it, looks at a holding and comes back.
+ * Repeat lookups are answered from the cache, so this does not spend the market-data allowance any faster.
+ */
+export const lookupLimiter = createRateLimiter(90, 60_000);
+/** Company lookups: 240 a minute per IP address (many people can share one network address). */
+export const ipLookupLimiter = createRateLimiter(240, 60_000);
 /** Company search as you type: 90 a minute per signed-in user. */
 export const searchLimiter = createRateLimiter(90, 60_000);
 /** Public share pages and their preview images: 20 a minute per IP address. */

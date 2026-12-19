@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { PayoutView } from "@/lib/dividends";
-import { currencySymbol, fmtMoney, fmtPct } from "@/lib/format";
+import { currencySymbol, fmtMoney, fmtPct, fmtTick, moneyScale } from "@/lib/format";
 import { TermTitle } from "./TermTitle";
 
 const axis = { fontSize: 12, fill: "var(--muted)", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
@@ -12,9 +12,8 @@ type TipProps = { active?: boolean; label?: string | number; payload?: readonly 
 /** Dividends and share buybacks side by side: the two ways cash goes back to shareholders. */
 export function Payouts({ view, currency }: { view: PayoutView; currency: string }) {
   const sym = currencySymbol(currency);
-  const top = Math.max(...view.years.map((y) => y.dividends + y.buybacks));
-  const [unit, suffix] = top >= 1e9 ? [1e9, "B"] : top >= 1e6 ? [1e6, "M"] : [1, ""];
-  const data = view.years.map((y) => ({ year: y.year, dividends: y.dividends, buybacks: y.buybacks, Dividends: +(y.dividends / unit).toFixed(2), Buybacks: +(y.buybacks / unit).toFixed(2) }));
+  const { unit, word } = moneyScale(view.years.map((y) => y.dividends + y.buybacks));
+  const data = view.years.map((y) => ({ year: y.year, dividends: y.dividends, buybacks: y.buybacks, Dividends: y.dividends / unit, Buybacks: y.buybacks / unit }));
   const l = view.latest;
 
   const Tip = ({ active, payload }: TipProps) => {
@@ -56,12 +55,12 @@ export function Payouts({ view, currency }: { view: PayoutView; currency: string
       </div>
       <figure className="chart cash-chart" style={{ margin: 0 }} aria-label="Stacked bar chart of dividends and share buybacks by year.">
         <h3>Cash handed back to shareholders, by year</h3>
-        <p className="cap">{suffix === "B" ? "Billions" : suffix === "M" ? "Millions" : "Whole amounts"}. Dividends are paid out; buybacks shrink the number of shares.</p>
+        <p className="cap">{word[0].toUpperCase() + word.slice(1)}. Dividends are paid out; buybacks shrink the number of shares.</p>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="var(--line)" vertical={false} />
             <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "var(--line-2)" }} />
-            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${sym}${v}`} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => fmtTick(Number(v), sym)} />
             <Tooltip content={(p) => <Tip {...(p as TipProps)} />} cursor={{ fill: "var(--chart-cursor)" }} />
             <Legend wrapperStyle={{ fontSize: 12.5, paddingTop: 8, color: "var(--muted)" }} iconType="square" itemSorter={null} />
             <Bar dataKey="Dividends" stackId="back" fill="var(--green)" stroke="var(--panel)" strokeWidth={2} maxBarSize={56} animationDuration={900} />

@@ -65,7 +65,7 @@ export default async function ComparePage({ searchParams }: Props) {
               ? `Add one to three more tickers next to ${symbols[0]} to see them side by side.`
               : "Enter two to four tickers to see their buy strength and scorecards side by side."}
           </p>
-          <CompareForm initial={symbols.length === 1 ? `${symbols[0]}, ` : ""} />
+          <CompareForm key={symbols.join(",")} initial={symbols.length === 1 ? `${symbols[0]}, ` : ""} />
         </section>
         <Disclaimer />
       </>
@@ -232,7 +232,7 @@ export default async function ComparePage({ searchParams }: Props) {
           <h2>Compare others</h2>
           <p>Two to four tickers, separated by commas.</p>
         </div>
-        <CompareForm initial={symbols.join(", ")} />
+        <CompareForm key={symbols.join(",")} initial={symbols.join(", ")} />
       </section>
       <Disclaimer />
     </>

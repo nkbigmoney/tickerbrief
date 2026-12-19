@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { parseAmount } from "@/lib/csv";
 import type { Rates } from "@/lib/currency";
-import { fmtMoney, fmtPct, fmtPrice } from "@/lib/format";
+import { fmtMoney, fmtPct, fmtPrice, fmtShare } from "@/lib/format";
 import { HOLDINGS_MAX, useHoldings } from "@/lib/holdings";
 import { fetchHolding, toPosition, type Found } from "@/lib/found";
 import { checkPortfolio, type Position } from "@/lib/portfolio";
@@ -71,8 +72,9 @@ export function Portfolio({ initialTicker = "", showCharts = true, showWhatIf = 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const t = ticker.trim().toUpperCase();
-    const n = Number(shares);
-    const c = cost.trim() === "" ? null : Number(cost);
+    // People type "1,000" and "$150.00"; read them the way the broker import does.
+    const n = parseAmount(shares) ?? NaN;
+    const c = cost.trim() === "" ? null : parseAmount(cost) ?? NaN;
     if (!PATTERN.test(t)) return setError("Enter a ticker symbol like AAPL or BRK.B.");
     if (!Number.isFinite(n) || n <= 0 || n > 1e12) return setError("Enter how many shares you own, as a number above zero.");
     if (c !== null && (!Number.isFinite(c) || c <= 0 || c > 1e12)) return setError("Price paid should be a number above zero, or left empty.");
@@ -183,7 +185,7 @@ export function Portfolio({ initialTicker = "", showCharts = true, showWhatIf = 
                           <td>{fmtPrice(row.price, currency)}</td>
                           <td><b>{fmtMoney(row.value, currency)}</b></td>
                           <td>
-                            {fmtPct(row.weight, 0)}
+                            {fmtShare(row.weight)}
                             <div className="meter sm pf-weight" aria-hidden="true"><i style={{ width: `${row.weight * 100}%` }} /></div>
                           </td>
                           <td className={row.gain === null ? "cmp-none" : row.gain >= 0 ? "pf-up" : "pf-down"}>{row.gain === null ? "not entered" : signed(row.gain)}</td>

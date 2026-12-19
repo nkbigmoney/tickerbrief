@@ -21,6 +21,7 @@ export function Notes({ symbol, name }: { symbol: string; name: string }) {
       window.clearTimeout(timer.current);
       timer.current = null;
       save(latest.current);
+      setStatus("saved");
     };
     const onHide = () => {
       if (document.visibilityState === "hidden") flush();

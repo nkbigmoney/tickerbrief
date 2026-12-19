@@ -17,8 +17,13 @@ export function ShareButton({ symbol, name }: { symbol: string; name: string }) 
       setState("copied");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return; // closed the share sheet
-      setState("failed");
-      window.prompt("Copy this link:", url);
+      try {
+        window.prompt("Copy this link:", url);
+        return; // the link was put in front of them to copy by hand
+      } catch {
+        // Some in-app browsers allow neither copying nor a prompt. The button says so instead of doing nothing.
+        setState("failed");
+      }
     }
     window.setTimeout(() => setState("idle"), 2500);
   }
@@ -28,7 +33,7 @@ export function ShareButton({ symbol, name }: { symbol: string; name: string }) 
       <svg viewBox="0 0 24 24" aria-hidden="true" className="btn-ico">
         <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
       </svg>
-      {state === "copied" ? "Link copied" : "Share"}
+      {state === "copied" ? "Link copied" : state === "failed" ? "Couldn't copy the link" : "Share"}
     </button>
   );
 }

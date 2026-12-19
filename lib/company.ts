@@ -82,6 +82,28 @@ const num = (v: unknown): number => {
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/**
+ * The cache hands back a saved answer however old it is and refreshes it in the background. On a quiet site
+ * that means the first visit after a few days shows a days-old share price. An answer more than twice its
+ * lifetime old is asked for again instead. A saved answer keeps the provider's Date header, which is how its
+ * age is known; without one, or if the fresh request fails, the saved answer is used as before.
+ */
+async function freshEnough(res: Response, url: URL, revalidate: number, ms: number): Promise<Response> {
+  const at = Date.parse(res.headers.get("date") ?? "");
+  if (!Number.isFinite(at) || Date.now() - at <= revalidate * 2000) return res;
+  try {
+    const again = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms), headers: { accept: "application/json" } });
+    if (!again.ok) return res;
+    // A failure can arrive as a 200 with a message where the rows should be. The saved answer beats that.
+    const body: unknown = await again.clone().json().catch(() => null);
+    return Array.isArray(body) ? again : res;
+  } catch {
+    return res;
+  }
+}
+
+const SIX_HOURS = 60 * 60 * 6;
+
 async function fmp(path: string, params: Record<string, string>): Promise<Rec[]> {
   const url = new URL(`${BASE}/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -91,11 +113,13 @@ async function fmp(path: string, params: Record<string, string>): Promise<Rec[]>
   const limitMsg = own ? MSG.ownLimit : MSG.limit;
   const keyMsg = own ? MSG.ownKey : MSG.key;
 
-  const res = await fetch(url, {
-    next: { revalidate: 60 * 60 * 6 }, // annual statements rarely change; cache 6h to protect the free quota
+  const saved = await fetch(url, {
+    next: { revalidate: SIX_HOURS }, // annual statements rarely change; cache 6h to protect the free quota
     signal: AbortSignal.timeout(8000),
     headers: { accept: "application/json" },
   });
+  // Only the profile carries the share price. Statements change once a year, so an old copy of those is fine.
+  const res = path === "profile" ? await freshEnough(saved, url, SIX_HOURS, 8000) : saved;
   if (res.status === 429) throw new CompanyError(limitMsg, 503);
   if (res.status === 402) throw new CompanyError(MSG.plan, 404);
   if (res.status === 401 || res.status === 403) throw new CompanyError(keyMsg, 502);
@@ -180,8 +204,13 @@ export function listingFrom(symbol: string, profile: Rec[]): Listing | null {
 /** Turn raw provider rows into our own shape. Exported so it can be unit-tested without the network. */
 export function mapLive(symbol: string, profile: Rec[], income: Rec[], balance: Rec[], cashFlow: Rec[] = []): CompanyData {
   const p = profile[0];
-  const annual = income.filter((r) => yearOf(r) && num(r.revenue) !== 0);
-  if (!p || !annual.length) throw new CompanyError(`No annual financial statements were found for ${symbol}.`, 404);
+  const dated = income.filter((r) => yearOf(r));
+  const annual = dated.filter((r) => num(r.revenue) !== 0);
+  if (!p || !annual.length) {
+    // A company that files reports but has not sold anything yet is a different story from one with no reports.
+    const why = p && dated.length ? `${symbol} has filed annual reports but has not reported any sales yet, so there is nothing to grade.` : `No annual financial statements were found for ${symbol}.`;
+    throw new CompanyError(why, 404);
+  }
 
   const balByYear = new Map(balance.map((b) => [yearOf(b), b]));
   const cashByYear = new Map(cashFlow.map((r) => [yearOf(r), r]));
@@ -263,16 +292,34 @@ function unbriefable(symbol: string, profile: Rec[], cause: CompanyError): Compa
 const noStatements = new Map<string, { until: number; why: string }>();
 const REMEMBER_MS = 6 * 60 * 60 * 1000;
 
-async function fetchLive(symbol: string, cashFlow: boolean): Promise<CompanyData> {
+/**
+ * Share classes are written with a dot by most people and brokers (BRK.B) and with a dash by the data
+ * provider (BRK-B). When the dot form finds nothing and the dash form does, the dash form is remembered here.
+ */
+const providerNames = new Map<string, string>();
+const forProvider = (symbol: string) => providerNames.get(symbol) ?? symbol;
+
+async function fetchLive(shown: string, cashFlow: boolean): Promise<CompanyData> {
   // The profile comes first: an unknown ticker stops here, and a fund has no statements to ask for.
   // Either way that is one request instead of four.
-  const profile = await fmp("profile", { symbol });
-  if (!profile.length) throw new CompanyError(`Nothing was found for the ticker ${symbol}. Check the spelling, or search by the company's name.`, 404);
+  let symbol = forProvider(shown);
+  let profile = await fmp("profile", { symbol });
+  if (!profile.length && symbol === shown && /\.[A-Z]$/.test(shown)) {
+    const dashed = shown.replace(/\.([A-Z])$/, "-$1");
+    const again = await fmp("profile", { symbol: dashed });
+    if (again.length) {
+      if (providerNames.size >= 500) providerNames.clear();
+      providerNames.set(shown, dashed);
+      [symbol, profile] = [dashed, again];
+    }
+  }
+  if (!profile.length) throw new CompanyError(`Nothing was found for the ticker ${shown}. Check the spelling, or search by the company's name.`, 404);
 
-  const listing = listingFrom(symbol, profile);
-  const known = noStatements.get(symbol);
-  if (listing?.fund) throw unbriefable(symbol, profile, new CompanyError(MSG.plan, 404));
-  if (listing && known && known.until > Date.now()) throw unbriefable(symbol, profile, new CompanyError(known.why, 404));
+  // From here on `symbol` is what the provider is asked for and `shown` is what the visitor typed and sees.
+  const listing = listingFrom(shown, profile);
+  const known = noStatements.get(shown);
+  if (listing?.fund) throw unbriefable(shown, profile, new CompanyError(MSG.plan, 404));
+  if (listing && known && known.until > Date.now()) throw unbriefable(shown, profile, new CompanyError(known.why, 404));
 
   try {
     const rows = await Promise.all([
@@ -282,15 +329,15 @@ async function fetchLive(symbol: string, cashFlow: boolean): Promise<CompanyData
       // altogether when the page asking has every one of those sections switched off.
       cashFlow ? fmp("cash-flow-statement", { symbol, limit: "5" }).catch(() => [] as Rec[]) : Promise.resolve([] as Rec[]),
     ]);
-    return mapLive(symbol, profile, ...rows);
+    return mapLive(shown, profile, ...rows);
   } catch (err) {
     // A ticker with a price but nothing to grade is still reported, so a portfolio can count it.
     if (!(err instanceof CompanyError) || err.status !== 404) throw err;
     if (listing) {
       if (noStatements.size >= 500) noStatements.clear();
-      noStatements.set(symbol, { until: Date.now() + REMEMBER_MS, why: err.message });
+      noStatements.set(shown, { until: Date.now() + REMEMBER_MS, why: err.message });
     }
-    throw unbriefable(symbol, profile, err);
+    throw unbriefable(shown, profile, err);
   }
 }
 
@@ -350,12 +397,14 @@ export async function searchCompanies(query: string): Promise<Suggestion[]> {
 
 
 /** A provider call that is a nice-to-have: any failure gives null, never an error page. */
-async function optional(path: string, params: Record<string, string>, revalidate: number, ms = 5000): Promise<unknown> {
+async function optional(path: string, params: Record<string, string>, revalidate: number, ms = 5000, current = false): Promise<unknown> {
   try {
     const url = new URL(`${BASE}/${path}`);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     url.searchParams.set("apikey", (await keyInUse()).key);
-    const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(ms), headers: { accept: "application/json" } });
+    const saved = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(ms), headers: { accept: "application/json" } });
+    // `current` is for the day's movers, where a days-old saved answer would be plainly wrong.
+    const res = current ? await freshEnough(saved, url, revalidate, ms) : saved;
     return res.ok ? await res.json() : null;
   } catch {
     return null;
@@ -373,7 +422,7 @@ export async function getPeers(symbol: string): Promise<Peer[]> {
   if (!(await liveAvailable())) return localPeers(symbol, 10).filter((p) => p.symbol in DEMO).slice(0, 3);
   const local = localPeers(symbol, 3);
   if (local.length) return local;
-  const json = await optional("stock-peers", { symbol }, 60 * 60 * 24);
+  const json = await optional("stock-peers", { symbol: forProvider(symbol) }, 60 * 60 * 24);
   if (!Array.isArray(json)) return [];
   const out: Peer[] = [];
   for (const r of json.filter(isRec)) {
@@ -392,7 +441,8 @@ export async function getPeers(symbol: string): Promise<Peer[]> {
 export async function getPriceHistory(symbol: string): Promise<PricePoint[] | null> {
   if (!(await liveAvailable())) return null;
   const from = new Date(Date.now() - (5 * 365 + 7) * 86_400_000).toISOString().slice(0, 10);
-  const json = await optional("historical-price-eod/light", { symbol, from }, 60 * 60 * 6, 8000);
+  // The start date in this request moves on every day, so a saved answer is never more than a day old.
+  const json = await optional("historical-price-eod/light", { symbol: forProvider(symbol), from }, SIX_HOURS, 8000);
   const rows: unknown[] = Array.isArray(json) ? json : isRec(json) && Array.isArray(json.historical) ? json.historical : [];
   const points = thinPrices(
     rows.filter(isRec).map((r) => ({ d: str(r.date, 10), p: num(r.price ?? r.close) })),
@@ -407,8 +457,8 @@ export async function getPriceHistory(symbol: string): Promise<PricePoint[] | nu
 export async function getMovers(): Promise<Movers | null> {
   if (!(await liveAvailable())) return null;
   const [gains, losses] = await Promise.all([
-    optional("biggest-gainers", {}, 60 * 60, 3000),
-    optional("biggest-losers", {}, 60 * 60, 3000),
+    optional("biggest-gainers", {}, 60 * 60, 3000, true),
+    optional("biggest-losers", {}, 60 * 60, 3000, true),
   ]);
   const up = pickMovers(gains, "up");
   const down = pickMovers(losses, "down");

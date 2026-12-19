@@ -57,11 +57,10 @@ export default async function CompanyPage({ params }: Params) {
     if (l) {
       return (
         <section className="errbox">
-          <h1>{l.fund ? `${l.name} is a fund, so there is no brief.` : `There are no annual reports to read for ${l.name}.`}</h1>
+          <h1>{l.fund ? `${l.name} is a fund, so there is no brief.` : `There is no brief for ${l.name}.`}</h1>
           <p>
-            {l.fund
-              ? "A fund holds shares in many companies at once. It has no sales, profit or debt of its own for TickerBrief to grade."
-              : "The data plan this site runs on has no income statement or balance sheet for it, so nothing can be graded."}{" "}
+            {/* The reason differs: not covered by the data plan, no reports on file, or reports with no sales yet. */}
+            {l.fund ? "A fund holds shares in many companies at once. It has no sales, profit or debt of its own for TickerBrief to grade." : result.message}{" "}
             Its latest price is <b>{fmtPrice(l.price, l.currency)}</b>, and it still counts toward the totals in your portfolio.
           </p>
           <div className="co-actions">
@@ -113,8 +112,8 @@ export default async function CompanyPage({ params }: Params) {
         <CompanyName name={c.name} website={c.about?.website} />
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
-          <span>Share price <b>{fmtPrice(c.price, c.currency)}</b></span>
-          <span><Term id="market-cap">Company value</Term> <b>{fmtMoney(c.marketCap, c.currency)}</b></span>
+          <span>Share price <b>{fmtPrice(c.price, c.priceCurrency ?? c.currency)}</b></span>
+          <span><Term id="market-cap">Company value</Term> <b>{fmtMoney(c.marketCap, c.priceCurrency ?? c.currency)}</b></span>
           <span><Term id="fiscal-year">Latest report</Term> <b>{last.year}</b></span>
         </div>
         <div className="co-actions">

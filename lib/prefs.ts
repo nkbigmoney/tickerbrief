@@ -48,8 +48,10 @@ export const SECTIONS = [
 /**
  * Company-page sections built partly from the cash flow statement. When every one of them is switched off,
  * the company page doesn't ask the data provider for that statement at all.
+ * "Ups and downs" says whether dividends would add to the return, and "P/E through the years" leans on
+ * dividends and buybacks to tell a stock split from a share sale, so both belong here too.
  */
-export const CASH_FLOW_SECTIONS = ["cash", "dividends", "flags", "changes"] as const;
+export const CASH_FLOW_SECTIONS = ["cash", "dividends", "flags", "changes", "ride", "pehist"] as const;
 
 /** Whether the company page needs the cash flow statement, given the sections switched off. */
 export function needsCashFlow(hide: readonly string[]): boolean {

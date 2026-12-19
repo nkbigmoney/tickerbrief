@@ -3,10 +3,14 @@ import type { Strength } from "@/lib/strength";
 import { Term } from "./Term";
 
 export function BuyStrength({ strength: s, price, year, currency = "USD" }: { strength: Strength; price: number; year: string; currency?: string }) {
+  // With a measure missing (banks have no short-term cushion, for one) the points on offer total less than 100.
+  const got = s.parts.reduce((a, p) => a + p.shown, 0);
+  const outOf = s.parts.reduce((a, p) => a + p.max, 0);
   return (
     <div className="strength">
       <div className="strength-main">
-        <div className="strength-score">
+        {/* The count-up animation can be mid-way through this number when the page becomes interactive. */}
+        <div className="strength-score" suppressHydrationWarning>
           {s.score ?? "n/a"}
           {s.score !== null ? <small>/100</small> : null}
         </div>
@@ -31,7 +35,7 @@ export function BuyStrength({ strength: s, price, year, currency = "USD" }: { st
                 <i style={{ width: `${(p.points / p.max) * 100}%` }} />
               </div>
               <b>
-                {Math.round(p.points)}/{p.max}
+                {p.shown}/{p.max}
               </b>
             </li>
           ))}
@@ -39,6 +43,9 @@ export function BuyStrength({ strength: s, price, year, currency = "USD" }: { st
         <p className="strength-note">
           Points come from the six scorecard measures: 80 for the health of the business and 20 for how much you pay for
           each {currencySymbol(currency)}1 of profit. A rule-of-thumb score from past results, not a prediction or a recommendation.
+          {s.score !== null && outOf < 100
+            ? ` Only ${s.parts.length} of the six measures could be worked out here, so ${got} of ${outOf} points is scaled up to a score out of 100.`
+            : ""}
         </p>
       </div>
     </div>

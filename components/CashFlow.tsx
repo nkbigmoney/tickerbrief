@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CashView } from "@/lib/cash";
-import { currencySymbol, fmtMoney } from "@/lib/format";
+import { currencySymbol, fmtMoney, fmtTick, moneyScale } from "@/lib/format";
 import { TermTitle } from "./TermTitle";
 
 const axis = { fontSize: 12, fill: "var(--muted)", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
@@ -11,7 +11,9 @@ type TipProps = { active?: boolean; label?: string | number; payload?: readonly 
 
 export function CashFlow({ view, currency }: { view: CashView; currency: string }) {
   const sym = currencySymbol(currency);
-  const b = (n: number) => +(n / 1e9).toFixed(2);
+  // Drawn in the unit that suits this company: millions for a small one, trillions for a big one shown in yen.
+  const scale = moneyScale(view.years.flatMap((y) => [y.profit, y.operating, y.free]));
+  const b = (n: number) => n / scale.unit;
   const data = view.years.map((y) => ({ year: y.year, Profit: b(y.profit), "Cash from running the business": b(y.operating), "Free cash flow": b(y.free) }));
   const l = view.latest;
 
@@ -22,7 +24,7 @@ export function CashFlow({ view, currency }: { view: CashView; currency: string 
         {payload.map((p) => (
           <div key={String(p.name)}>
             <span>{p.name}</span>
-            <b>{`${Number(p.value) < 0 ? "-" : ""}${sym}${Math.abs(Number(p.value)).toFixed(1)}B`}</b>
+            <b>{fmtMoney(Number(p.value) * scale.unit, currency)}</b>
           </div>
         ))}
       </div>
@@ -54,12 +56,12 @@ export function CashFlow({ view, currency }: { view: CashView; currency: string 
       </div>
       <figure className="chart cash-chart" style={{ margin: 0 }} aria-label="Bar chart of profit, cash from running the business and free cash flow by year.">
         <h3>Profit next to cash, by year</h3>
-        <p className="cap">Billions. When the bars stay close, the profit is backed by real cash.</p>
+        <p className="cap">{scale.word[0].toUpperCase() + scale.word.slice(1)}. When the bars stay close, the profit is backed by real cash.</p>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={2}>
             <CartesianGrid stroke="var(--line)" vertical={false} />
             <XAxis dataKey="year" tick={axis} tickLine={false} axisLine={{ stroke: "var(--line-2)" }} />
-            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => `${sym}${v}`} />
+            <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => fmtTick(Number(v), sym)} />
             <ReferenceLine y={0} stroke="var(--line-2)" />
             <Tooltip content={(p) => <Tip {...(p as TipProps)} />} cursor={{ fill: "var(--chart-cursor)" }} />
             <Legend wrapperStyle={{ fontSize: 12.5, paddingTop: 8, color: "var(--muted)" }} iconType="square" itemSorter={null} />

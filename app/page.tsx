@@ -52,7 +52,7 @@ export default async function Home() {
           <Link className="btn" href={href}>{cta}</Link>
           <a className="hero-try" href="#how">See how it works</a>
         </div>
-        <Link className="hero-note" href={`/share/${sample.symbol}`}>
+        <Link className="hero-note" href={`/share/${sample.symbol}`} prefetch={false}>
           <span className="hero-note-ico"><LogoMark size={26} /></span>
           <span>
             <b>See a finished brief</b>
@@ -118,7 +118,7 @@ export default async function Home() {
         </div>
         <div className="sample-cards">
           {briefs.map((b) => (
-            <Link key={b.c.symbol} className={`sample ${b.strength.tone}`} href={`/share/${b.c.symbol}`}>
+            <Link key={b.c.symbol} className={`sample ${b.strength.tone}`} href={`/share/${b.c.symbol}`} prefetch={false}>
               <span className="sample-head">
                 <span className="sample-tick">{b.c.symbol}</span>
                 <span className="sample-name">{shortName(b.c.name)}</span>
@@ -157,9 +157,9 @@ export default async function Home() {
               <p>Type a name or a ticker on any page. One shortcut opens the search box (Ctrl K on Windows), and it remembers the companies you looked at last.</p>
             </div>
             <div className="feat-demo feat-keys" aria-hidden="true">
-              <span className="cap"><i>⌘</i>command</span>
+              <span className="keycap"><i>⌘</i>command</span>
               <em>+</em>
-              <span className="cap sq">K</span>
+              <span className="keycap sq">K</span>
             </div>
           </div>
           <div className="feat">
@@ -229,7 +229,7 @@ export default async function Home() {
         </div>
         <div>
           <h3>Sample briefs</h3>
-          {briefs.map((b) => <Link key={b.c.symbol} href={`/share/${b.c.symbol}`}>{shortName(b.c.name)}</Link>)}
+          {briefs.map((b) => <Link key={b.c.symbol} href={`/share/${b.c.symbol}`} prefetch={false}>{shortName(b.c.name)}</Link>)}
         </div>
         <div>
           <h3>Learn</h3>

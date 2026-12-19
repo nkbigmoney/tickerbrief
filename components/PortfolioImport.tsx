@@ -23,7 +23,15 @@ export function PortfolioImport() {
       setResult({ holdings: [], skipped: [], error: "That file is too big. A positions export is usually well under 1 MB." });
       return;
     }
-    setResult(importHoldings(await f.text()));
+    let text: string;
+    try {
+      text = await f.text();
+    } catch {
+      // A cloud-drive placeholder that fails to download, or a file moved since it was picked.
+      setResult({ holdings: [], skipped: [], error: "That file could not be read. Download it again and try once more." });
+      return;
+    }
+    setResult(importHoldings(text));
   }
 
   function reset() {
@@ -37,8 +45,9 @@ export function PortfolioImport() {
     const incoming: Holding[] = result.holdings.map((h) => ({ ...h, cur: "USD" }));
     const { list, dropped } = mergeImport(readHoldings(), incoming, mode, HOLDINGS_MAX);
     writeHoldings(list);
+    const added = incoming.length - dropped.filter((d) => incoming.some((i) => i.symbol === d)).length;
     setDone(
-      `Imported ${incoming.length - dropped.filter((d) => incoming.some((i) => i.symbol === d)).length} holdings.` +
+      `Imported ${added} ${added === 1 ? "holding" : "holdings"}.` +
         (dropped.length ? ` Left out ${dropped.join(", ")}: a portfolio holds up to ${HOLDINGS_MAX} companies.` : ""),
     );
     reset();

@@ -85,6 +85,9 @@ export function parseAmount(raw: string | undefined): number | null {
 /** "BRK/B", "brk b", "AAPL*" -> "BRK.B", "BRK.B", "AAPL". Null for anything that is not a stock ticker. */
 export function cleanSymbol(raw: string): string | null {
   const s = raw.trim().toUpperCase().replace(/\*+$/, "").replace(/[/\s]+/g, ".");
+  // Brokers list bonds and CDs by their 9-character CUSIP code ("91282CJL6"), which would pass as a ticker.
+  // So would a date ("2026-01-15"). A ticker has a letter in it, and is never nine characters ending in a digit.
+  if (!/[A-Z]/.test(s) || /^[A-Z0-9]{8}\d$/.test(s)) return null;
   return SYMBOL.test(s) ? s : null;
 }
 

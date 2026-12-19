@@ -20,8 +20,10 @@ export function fmtMoney(n: number, currency = "USD"): string {
   if (a >= 1e12) return `${sign}${sym}${(a / 1e12).toFixed(2)}T${suffix}`;
   if (a >= 1e9) return `${sign}${sym}${(a / 1e9).toFixed(1)}B${suffix}`;
   if (a >= 1e6) return `${sign}${sym}${(a / 1e6).toFixed(1)}M${suffix}`;
-  const cents = Number.isInteger(+a.toFixed(2)) ? 0 : 2;
-  return `${sign}${sym}${a.toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: 2 })}${suffix}`;
+  // Yen and won have no cents, so a converted amount never shows a fraction.
+  const whole = WHOLE.has(currency);
+  const cents = whole || Number.isInteger(+a.toFixed(2)) ? 0 : 2;
+  return `${sign}${sym}${a.toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: whole ? 0 : 2 })}${suffix}`;
 }
 
 /** A share price, in full: $230.00, ¥36,950. */
@@ -34,7 +36,40 @@ export function fmtPrice(n: number, currency = "USD"): string {
 
 export function fmtPct(n: number | null, digits = 1): string {
   if (n === null || !Number.isFinite(n)) return "n/a";
-  return `${(n * 100).toFixed(digits)}%`;
+  const s = (n * 100).toFixed(digits);
+  // A tiny negative rounds to "-0.0": show it as plain zero.
+  return `${Number(s) === 0 ? s.replace("-", "") : s}%`;
+}
+
+/**
+ * The unit a chart of money should be drawn in, from the biggest figure on it. A small company's sales
+ * are millions, and Apple's in yen are trillions: neither fits a chart that is always in billions.
+ */
+export function moneyScale(values: number[]): { unit: number; word: string } {
+  const top = Math.max(0, ...values.filter((v) => Number.isFinite(v)).map(Math.abs));
+  if (top >= 1e12) return { unit: 1e12, word: "trillions" };
+  if (top >= 1e9) return { unit: 1e9, word: "billions" };
+  if (top >= 1e6) return { unit: 1e6, word: "millions" };
+  return { unit: 1e3, word: "thousands" };
+}
+
+/** A tick on a money axis: "$200", "-$1.5". The sign goes in front of the currency sign. */
+export function fmtTick(v: number, sym: string): string {
+  return `${v < 0 ? "-" : ""}${sym}${Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+/** A count of shares: 15.20B, 17.5M, 950,000. Most companies have far fewer than a billion. */
+export function fmtCount(n: number): string {
+  if (!Number.isFinite(n)) return "n/a";
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  return Math.round(n).toLocaleString("en-US");
+}
+
+/** A slice of a whole, to the nearest percent. A real but tiny slice reads "under 1%", never "0%". */
+export function fmtShare(n: number): string {
+  return n > 0 && n < 0.005 ? "under 1%" : fmtPct(n, 0);
 }
 
 export function fmtX(n: number | null, digits = 1): string {

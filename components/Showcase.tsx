@@ -36,7 +36,7 @@ const TABS: { id: string; label: string; lead: string; text: string; icon: React
     id: "money",
     label: "Sales money",
     lead: "Where the sales money went.",
-    text: "Every $100 of sales, split into making the product, running the business, taxes and interest, and the profit that was left.",
+    text: "Every $100 of sales, split into what went on making the product, what went on running the business, and the profit that was left.",
     icon: <svg viewBox="0 0 24 24" {...ICON}><rect x="3" y="8" width="18" height="8" rx="2.5" /><path d="M10 8v8M15.5 8v8" /></svg>,
   },
   {
@@ -123,7 +123,7 @@ export function Showcase({ symbol, name, price, currency, cards, here, parts, ye
                     {cards.map((c) => (
                       <div key={c.id} className="mini">
                         <span className="mini-label">{c.label}</span>
-                        <span className="mini-val">{c.display}</span>
+                        <span className="mini-val" suppressHydrationWarning>{c.display}</span>
                         <span className={`grade ${c.tone}`}>{c.grade}</span>
                       </div>
                     ))}
@@ -180,7 +180,7 @@ export function Showcase({ symbol, name, price, currency, cards, here, parts, ye
                 </div>
               ) : null}
             </div>
-            <Link className="shot-open" href={`/share/${symbol}`}>
+            <Link className="shot-open" href={`/share/${symbol}`} prefetch={false}>
               Open this sample brief
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </Link>

@@ -1,7 +1,15 @@
 import type { CompanyData, Tone } from "./types";
 import type { Metrics } from "./metrics";
 
-export type StrengthPart = { id: string; label: string; points: number; max: number };
+export type StrengthPart = {
+  id: string;
+  label: string;
+  /** Exact points, with fractions. Used for the bars and for comparing measures. */
+  points: number;
+  max: number;
+  /** Whole points to print. Rounded together, so the printed parts always add up to the printed total. */
+  shown: number;
+};
 
 export type Strength = {
   /** 0 to 100, or null when too few measures could be calculated. */
@@ -10,6 +18,22 @@ export type Strength = {
   tone: Tone;
   parts: StrengthPart[];
 };
+
+/**
+ * Round a list of points to whole numbers that still add up to the rounded total.
+ * Rounding each one on its own can be off by one: 7.4 + 3.4 + 4.4 is 15, but 7 + 3 + 4 is 14.
+ */
+function wholePoints(points: number[]): number[] {
+  const out = points.map(Math.floor);
+  let left = Math.round(points.reduce((a, b) => a + b, 0)) - out.reduce((a, b) => a + b, 0);
+  const byFraction = points.map((p, i) => ({ i, frac: p - Math.floor(p) })).sort((a, b) => b.frac - a.frac);
+  for (const { i } of byFraction) {
+    if (left <= 0) break;
+    out[i] += 1;
+    left -= 1;
+  }
+  return out;
+}
 
 /** 0 at `zero`, 1 at `full`, straight line in between. Works in either direction. */
 const ramp = (v: number, zero: number, full: number): number => Math.min(1, Math.max(0, (v - zero) / (full - zero)));
@@ -22,7 +46,7 @@ const ramp = (v: number, zero: number, full: number): number => Math.min(1, Math
 export function buildStrength(c: CompanyData, m: Metrics): Strength {
   const last = c.years[c.years.length - 1];
   const parts: StrengthPart[] = [];
-  const add = (id: string, label: string, max: number, share: number) => parts.push({ id, label, max, points: share * max });
+  const add = (id: string, label: string, max: number, share: number) => parts.push({ id, label, max, points: share * max, shown: 0 });
 
   // Sales growth: shrinking 5% a year scores nothing, growing 15% scores full marks.
   if (m.revenueGrowth !== null) add("growth", "Sales growth", 20, ramp(m.revenueGrowth, -0.05, 0.15));
@@ -44,6 +68,7 @@ export function buildStrength(c: CompanyData, m: Metrics): Strength {
   // Return on equity: none scores nothing, 20% scores full marks.
   if (m.roe !== null) add("roe", "Return on equity", 15, ramp(m.roe, 0, 0.2));
 
+  wholePoints(parts.map((p) => p.points)).forEach((n, i) => (parts[i].shown = n));
   if (parts.length < 3) return { score: null, label: "Not enough data", tone: "na", parts };
 
   const got = parts.reduce((a, p) => a + p.points, 0);
