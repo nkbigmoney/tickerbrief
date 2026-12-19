@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
+// The optical-size cut: the same Inter, drawn tighter and finer at headline sizes.
+import "@fontsource-variable/inter/opsz.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { Intro } from "@/components/Intro";
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
 /** The colour phones use for the bar around the page, matched to the chosen theme. */
 export async function generateViewport(): Promise<Viewport> {
   const { theme } = await getPrefs();
-  return { themeColor: theme === "light" ? "#f4f5f7" : "#08090a" };
+  return { themeColor: theme === "light" ? "#f5f5f7" : "#000000" };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

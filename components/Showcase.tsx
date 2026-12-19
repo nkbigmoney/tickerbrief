@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { fmtMoney } from "@/lib/format";
 
@@ -136,7 +136,7 @@ export function Showcase({ symbol, name, price, currency, cards, here, parts, ye
                   <span className="kicker">Where $100 of sales went, {last.year}</span>
                   <div className="hundred" role="img" aria-label={parts.map((p) => `${p.label}: $${p.dollars}`).join(", ")}>
                     {parts.map((p) => (
-                      <span key={p.key} style={{ width: `${p.dollars}%`, background: p.color }}>{p.dollars >= 8 ? `$${p.dollars}` : ""}</span>
+                      <span key={p.key} data-k={p.key} style={{ width: `${p.dollars}%`, background: p.color }}>{p.dollars >= 8 ? `$${p.dollars}` : ""}</span>
                     ))}
                   </div>
                   <div className="legend">
@@ -163,7 +163,7 @@ export function Showcase({ symbol, name, price, currency, cards, here, parts, ye
                         <label htmlFor={`${uid}-growth`}>Sales grow each year by</label>
                         <output htmlFor={`${uid}-growth`}>{growth}%</output>
                       </div>
-                      <input id={`${uid}-growth`} type="range" min={-5} max={20} step={1} value={growth} onChange={(e) => setGrowth(Number(e.target.value))} />
+                      <input id={`${uid}-growth`} type="range" min={-5} max={20} step={1} value={growth} onChange={(e) => setGrowth(Number(e.target.value))} style={{ "--p": `${((growth + 5) / 25) * 100}%` } as CSSProperties} />
                     </div>
                     <div className="wi-out">
                       <div>

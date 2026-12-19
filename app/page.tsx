@@ -11,10 +11,10 @@ import { getPrefs } from "@/lib/prefs-server";
 import { buildStrength } from "@/lib/strength";
 
 const BAR = {
-  cost: { label: "Making the product", color: "#3b3f47" },
-  opex: { label: "Running the business", color: "#a2742a" },
-  other: { label: "Taxes, interest, other", color: "#b5473b" },
-  profit: { label: "Profit kept", color: "#2fa86d" },
+  cost: { label: "Making the product", color: "var(--bar-cost)" },
+  opex: { label: "Running the business", color: "var(--bar-opex)" },
+  other: { label: "Taxes, interest, other", color: "var(--bar-other)" },
+  profit: { label: "Profit kept", color: "var(--bar-profit)" },
 } as const;
 
 /** The dim keys around the four facts: a calculator's, since this is a page about numbers. */

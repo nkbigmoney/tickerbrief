@@ -3,10 +3,10 @@ import { splitHundred } from "@/lib/metrics";
 import type { YearRow } from "@/lib/types";
 
 const PARTS = {
-  cost: { label: "Making the product", hint: "materials, factories, delivery", color: "#3b3f47" },
-  opex: { label: "Running the business", hint: "staff, research, marketing", color: "#a2742a" },
-  other: { label: "Taxes, interest, other", hint: "what governments and lenders take", color: "#b5473b" },
-  profit: { label: "Profit kept", hint: "what is left for shareholders", color: "#2fa86d" },
+  cost: { label: "Making the product", hint: "materials, factories, delivery", color: "var(--bar-cost)" },
+  opex: { label: "Running the business", hint: "staff, research, marketing", color: "var(--bar-opex)" },
+  other: { label: "Taxes, interest, other", hint: "what governments and lenders take", color: "var(--bar-other)" },
+  profit: { label: "Profit kept", hint: "what is left for shareholders", color: "var(--bar-profit)" },
 } as const;
 
 export function Hundred({ row, currency = "USD" }: { row: YearRow; currency?: string }) {
@@ -20,7 +20,7 @@ export function Hundred({ row, currency = "USD" }: { row: YearRow; currency?: st
       <div className="hundred" role="img" aria-label={parts.map((p) => `${PARTS[p.key].label}: ${sym}${p.dollars}`).join(", ")}>
         {parts.map((p) =>
           p.dollars > 0 ? (
-            <span key={p.key} style={{ width: `${p.dollars}%`, background: PARTS[p.key].color }}>
+            <span key={p.key} data-k={p.key} style={{ width: `${p.dollars}%`, background: PARTS[p.key].color }}>
               {p.dollars >= 5 ? `${sym}${p.dollars}` : ""}
             </span>
           ) : null,

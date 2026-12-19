@@ -49,8 +49,8 @@ export function startSand(canvas: HTMLCanvasElement, mast?: HTMLCanvasElement | 
   const readColor = () => {
     const root = document.documentElement;
     rgb = getComputedStyle(root).getPropertyValue("--w").trim() || rgb;
-    // Dark grains on a light page stand out more, so they are drawn a little lighter.
-    strength = root.dataset.theme === "light" ? 0.2 : 0.26;
+    // On a true black page pale grains carry a long way, so both themes are drawn quietly.
+    strength = root.dataset.theme === "light" ? 0.2 : 0.17;
   };
 
   const resize = () => {

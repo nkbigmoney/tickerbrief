@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { projectWhatIf } from "@/lib/metrics";
 import { currencySymbol, fmtMoney, fmtPrice } from "@/lib/format";
 
@@ -67,7 +67,7 @@ export function WhatIf({ name, revenue, price, shares, currency, base }: Props) 
               <label htmlFor={`wi-${sl.k}`}>{sl.label}</label>
               <output htmlFor={`wi-${sl.k}`}>{s[sl.k] < 0 ? "-" : ""}{sl.pre ?? ""}{sl.k === "margin" ? Math.abs(s.margin).toFixed(1) : Math.abs(s[sl.k])}{sl.unit}</output>
             </div>
-            <input id={`wi-${sl.k}`} type="range" min={sl.min} max={sl.max} step={sl.step} value={s[sl.k]} onChange={(e) => set(sl.k, Number(e.target.value))} />
+            <input id={`wi-${sl.k}`} type="range" min={sl.min} max={sl.max} step={sl.step} value={s[sl.k]} onChange={(e) => set(sl.k, Number(e.target.value))} style={{ "--p": `${((s[sl.k] - sl.min) / (sl.max - sl.min)) * 100}%` } as CSSProperties} />
             <small>{sl.hint}</small>
           </div>
         ))}

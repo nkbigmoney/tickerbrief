@@ -26,13 +26,13 @@ async function fonts() {
   }
 }
 
-const C = { bg: "#08090a", card: "#121315", line: "rgba(255,255,255,0.12)", text: "#f7f8f8", muted: "#8a8f98", faint: "#62666d" };
+const C = { bg: "#000000", card: "#141416", line: "rgba(255,255,255,0.12)", text: "#f5f5f7", muted: "#9b9ba3", faint: "#818189" };
 const TONE: Record<Tone, [string, string]> = {
-  good: ["#3ecf8e", "rgba(62,207,142,0.14)"],
-  neutral: ["#f5b84a", "rgba(245,184,74,0.14)"],
-  caution: ["#ff6b5b", "rgba(255,107,91,0.14)"],
-  info: ["#b4bcd0", "rgba(180,188,208,0.12)"],
-  na: ["#8a8f98", "rgba(138,143,152,0.12)"],
+  good: ["#34d27b", "rgba(52,210,123,0.14)"],
+  neutral: ["#ffb340", "rgba(255,179,64,0.14)"],
+  caution: ["#ff5f57", "rgba(255,95,87,0.14)"],
+  info: ["#c8c8ce", "rgba(200,200,206,0.12)"],
+  na: ["#9b9ba3", "rgba(155,155,163,0.12)"],
 };
 
 function Logo() {
@@ -41,7 +41,7 @@ function Logo() {
       <svg width="44" height="44" viewBox="0 0 32 32">
         <path d="M9 4.5H23A5.5 5.5 0 0 1 28.5 10V17.5A5.5 5.5 0 0 1 23 23H14.5L9.5 27.5V23H9A5.5 5.5 0 0 1 3.5 17.5V10A5.5 5.5 0 0 1 9 4.5Z" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" strokeLinejoin="round" />
         <path d="M8.5 18L12.5 14.2 15.8 16.2 20.5 10.8" fill="none" stroke={C.text} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="22.6" cy="9.6" r="2.4" fill="#3ecf8e" />
+        <circle cx="22.6" cy="9.6" r="2.4" fill="#4ea1ff" />
       </svg>
       <div style={{ display: "flex", fontSize: 32, fontWeight: 600, letterSpacing: -0.5 }}>
         <span style={{ color: C.text }}>Ticker</span>
