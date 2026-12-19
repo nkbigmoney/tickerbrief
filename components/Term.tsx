@@ -15,11 +15,10 @@ const EDGE = 12;
 
 /**
  * A word from the glossary. Pointing at it (or tapping it) shows what it means in a small card,
- * with links to the glossary and, where there is one, the Wikipedia article. Only one card is open at a time.
+ * with a link to the glossary. Only one card is open at a time.
  */
 export function Term({ id, children, icon = false }: { id: string; children: React.ReactNode; icon?: boolean }) {
   const entry = glossaryEntry(id);
-  const wiki = entry?.url ?? TERMS[id]?.url;
   const plain = entry?.plain ?? TERMS[id]?.blurb;
   const popId = useId();
   const btn = useRef<HTMLButtonElement>(null);
@@ -193,12 +192,6 @@ export function Term({ id, children, icon = false }: { id: string; children: Rea
               <div className="term-links">
                 {entry ? (
                   <Link href={`/glossary#${entry.id}`} onClick={close}>In the glossary</Link>
-                ) : null}
-                {wiki ? (
-                  <a href={wiki} target="_blank" rel="noopener noreferrer" onClick={close}>
-                    Wikipedia
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6L7 17" /></svg>
-                  </a>
                 ) : null}
               </div>
             </div>,

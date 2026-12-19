@@ -1063,7 +1063,8 @@ dialog.palette::backdrop { background: rgba(0,0,0,0.55); backdrop-filter: blur(3
 .gloss-item dt span { display: block; font-size: 12.5px; font-weight: 450; color: var(--faint); letter-spacing: 0; margin-top: 2px; }
 .gloss-item dd { margin: 0; }
 .gloss-item p { font-size: 14.5px; color: var(--soft); }
-.gloss-item a { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.gloss-item dt a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 0.15s; }
+.gloss-item dt a:hover { text-decoration-color: currentColor; }
 .gloss-item a:hover { color: var(--text); }
 
 /* Keyboard hint */

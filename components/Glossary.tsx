@@ -24,16 +24,15 @@ export function Glossary({ entries }: { entries: GlossaryEntry[] }) {
           {shown.map((e) => (
             <div key={e.id} id={e.id} className="gloss-item">
               <dt>
-                {e.term}
+                {e.url ? (
+                  <a href={e.url} target="_blank" rel="noopener noreferrer" title={`${e.term} on Wikipedia`}>{e.term}</a>
+                ) : (
+                  e.term
+                )}
                 {e.also ? <span>{e.also}</span> : null}
               </dt>
               <dd>
                 <p>{e.plain}</p>
-                {e.url ? (
-                  <a href={e.url} target="_blank" rel="noopener noreferrer">
-                    Read more on Wikipedia
-                  </a>
-                ) : null}
               </dd>
             </div>
           ))}
