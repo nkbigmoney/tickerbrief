@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { announceNav } from "@/lib/nav";
 
 /** Press "/" anywhere to jump to the search box, as on GitHub and YouTube. Ignored while typing in a field. */
 export function SlashSearch() {
@@ -18,6 +19,7 @@ export function SlashSearch() {
         box.focus();
         box.select();
       } else {
+        announceNav("/dashboard");
         router.push("/dashboard");
       }
     }

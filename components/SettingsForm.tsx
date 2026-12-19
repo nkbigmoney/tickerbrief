@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { CURRENCIES, EXTRAS, SECTION_GROUPS, SECTIONS, writeClientPrefs, type ExtraId, type Prefs, type SectionId } from "@/lib/prefs";
 import { currencySymbol } from "@/lib/format";
 import { guestNameSchema } from "@/lib/validate";
@@ -17,9 +18,23 @@ export function SettingsForm({ initial, signedInName, dataKey }: { initial: Pref
   // Every change is saved immediately; the refresh re-renders the page with the new settings.
   const apply = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
-    setPrefs(next);
-    writeClientPrefs(next);
-    router.refresh();
+    const save = () => {
+      writeClientPrefs(next);
+      router.refresh();
+    };
+    // Light and dark cross-fade instead of flipping, where the browser can do that and motion is welcome.
+    const fade =
+      next.theme !== prefs.theme &&
+      typeof document.startViewTransition === "function" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fade) {
+      setPrefs(next);
+      return save();
+    }
+    document.startViewTransition(() => {
+      flushSync(() => setPrefs(next));
+      save();
+    });
   };
   const toggleSection = (id: SectionId, show: boolean) =>
     apply({ hide: show ? prefs.hide.filter((h) => h !== id) : [...prefs.hide.filter((h) => h !== id), id] });

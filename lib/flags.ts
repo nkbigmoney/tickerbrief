@@ -1,4 +1,4 @@
-import { fmtCount, fmtMoney, fmtPct } from "./format";
+import { fmtCount, fmtMoney, fmtPct, joinWords, owned } from "./format";
 import { shortName } from "./metrics";
 import type { CompanyData } from "./types";
 
@@ -119,7 +119,7 @@ export function buildFlags(c: CompanyData): Flags {
     flags.push({
       id: "loss",
       title: `Losses in ${losses.length} of the last ${n} years`,
-      detail: `${who} made a profit in ${last.year}, but lost money in ${losses.map((y) => y.year).join(" and ")}. Its profits have not been steady.`,
+      detail: `${who} made a profit in ${last.year}, but lost money in ${joinWords(losses.map((y) => y.year))}. Its profits have not been steady.`,
     });
   }
 
@@ -142,7 +142,7 @@ export function buildFlags(c: CompanyData): Flags {
     flags.push({
       id: "equity",
       title: "Owes more than it owns",
-      detail: `At the end of ${last.year}, ${who}'s debts and other bills (${money(last.totalLiabilities)}) were bigger than everything it owned (${money(last.totalAssets)}). Some companies get here by buying back lots of shares; others by losing money. Worth finding out which.`,
+      detail: `${last.totalLiabilities > last.totalAssets ? `At the end of ${last.year}, ${owned(who)} debts and other bills (${money(last.totalLiabilities)}) were bigger than everything it owned (${money(last.totalAssets)}).` : `At the end of ${last.year}, once ${owned(who)} debts and other claims were taken off what it owned, nothing was left over for its shareholders on paper.`} Some companies get here by buying back lots of shares; others by losing money. Worth finding out which.`,
     });
   }
 

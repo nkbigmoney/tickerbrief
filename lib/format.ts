@@ -17,8 +17,9 @@ export function fmtMoney(n: number, currency = "USD"): string {
   const a = Math.abs(n);
   const sym = SYMBOLS[currency] ?? "";
   const suffix = currency in SYMBOLS ? "" : ` ${currency}`;
-  if (a >= 1e12) return `${sign}${sym}${(a / 1e12).toFixed(2)}T${suffix}`;
-  if (a >= 1e9) return `${sign}${sym}${(a / 1e9).toFixed(1)}B${suffix}`;
+  // The cut-offs sit where rounding would otherwise print "1000.0B" or "1000.0M".
+  if (a >= 999.95e9) return `${sign}${sym}${(a / 1e12).toFixed(2)}T${suffix}`;
+  if (a >= 999.95e6) return `${sign}${sym}${(a / 1e9).toFixed(1)}B${suffix}`;
   if (a >= 1e6) return `${sign}${sym}${(a / 1e6).toFixed(1)}M${suffix}`;
   // Yen and won have no cents, so a converted amount never shows a fraction.
   const whole = WHOLE.has(currency);
@@ -62,7 +63,7 @@ export function fmtTick(v: number, sym: string): string {
 export function fmtCount(n: number): string {
   if (!Number.isFinite(n)) return "n/a";
   const a = Math.abs(n);
-  if (a >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (a >= 999.95e6) return `${(n / 1e9).toFixed(2)}B`;
   if (a >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
   return Math.round(n).toLocaleString("en-US");
 }
@@ -76,3 +77,13 @@ export function fmtX(n: number | null, digits = 1): string {
   if (n === null || !Number.isFinite(n)) return "n/a";
   return `${n.toFixed(digits)}×`;
 }
+
+/** A name as an owner: "Apple's", and "McDonald's" stays as it is. */
+export const owned = (name: string): string => (/['’]s$/i.test(name) ? name : `${name}'s`);
+
+/** "A", "A and B", "A, B and C" (or with "or"). */
+export const joinWords = (xs: string[], word: "and" | "or" = "and"): string =>
+  xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${word} ${xs[xs.length - 1]}`;
+
+/** "1 second", "12 seconds". */
+export const seconds = (n: number): string => `${n} second${n === 1 ? "" : "s"}`;

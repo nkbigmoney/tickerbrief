@@ -1,5 +1,5 @@
 import type { CompanyData, ScoreItem, Tone, YearRow } from "./types";
-import { currencySymbol, fmtMoney, fmtPct, fmtX } from "./format";
+import { currencySymbol, fmtMoney, fmtPct, fmtX, owned } from "./format";
 
 const div = (a: number, b: number): number | null => (b > 0 && Number.isFinite(a) ? a / b : null);
 
@@ -7,6 +7,8 @@ const div = (a: number, b: number): number | null => (b > 0 && Number.isFinite(a
 export function shortName(name: string): string {
   const s = name
     .replace(/,? (Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Ltd\.?|Limited|plc)$/i, "")
+    // "JPMorgan Chase & Co." and "Eli Lilly and Company" must not be left ending in "&" or "and".
+    .replace(/\s+(&|and)$/i, "")
     .replace(/^The /, "")
     .trim();
   return s || name;
@@ -126,7 +128,7 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
   // 3. Price-to-earnings. Described, not judged: a high P/E is not "bad" and a low one is not "good".
   {
     const head = { id: "pe", label: "Price-to-earnings (P/E)", short: "price compared with profit (P/E)", meaning: `How much investors pay today for each ${S}1 the company earns in a year. A higher number means the market expects more growth.` };
-    if (m.pe === null && last.eps > 0 && c.price > 0) add(head, { ...missing(`${who}'s share price is in ${c.priceCurrency} and its reports are in ${c.currency}, and there is no exchange rate here to compare the two, so P/E cannot be calculated.`), ask: "What do investors pay for each unit of profit once both are in the same currency?" });
+    if (m.pe === null && last.eps > 0 && c.price > 0) add(head, { ...missing(`${owned(who)} share price is in ${c.priceCurrency} and its reports are in ${c.currency}, and there is no exchange rate here to compare the two, so P/E cannot be calculated.`), ask: "What do investors pay for each unit of profit once both are in the same currency?" });
     else if (m.pe === null) add(head, { ...missing(`${who} had no profit per share in ${last.year}, so P/E cannot be calculated.`), ask: "What would have to change for the company to turn a profit?" });
     else {
       const g = band(
@@ -149,7 +151,7 @@ export function buildScorecard(c: CompanyData, m: Metrics): ScoreItem[] {
     if (last.equity <= 0 && last.totalAssets > 0) {
       add(head, {
         value: null, display: "n/a", grade: "Owes more than it owns", tone: "caution",
-        here: `On paper, ${who}'s debts and other obligations are larger than everything it owns, so this ratio cannot be calculated.`,
+        here: `On paper, ${owned(who)} debts and other obligations are larger than everything it owns, so this ratio cannot be calculated.`,
         ask: "Is this from years of losses, or from handing cash back to shareholders?",
       });
     } else if (m.debtToEquity === null) add(head, missing("Debt or shareholder equity was not reported."));

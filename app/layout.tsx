@@ -38,7 +38,7 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { theme } = await getPrefs();
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en" data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <Intro />
         <Masthead />

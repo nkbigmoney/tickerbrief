@@ -317,7 +317,9 @@ async function fetchLive(shown: string, cashFlow: boolean): Promise<CompanyData>
 
   // From here on `symbol` is what the provider is asked for and `shown` is what the visitor typed and sees.
   const listing = listingFrom(shown, profile);
-  const known = noStatements.get(shown);
+  // Kept apart for the site's key and a visitor's own: what one plan does not cover, another may.
+  const memo = `${(await keyInUse()).own ? "own" : "site"}:${shown}`;
+  const known = noStatements.get(memo);
   if (listing?.fund) throw unbriefable(shown, profile, new CompanyError(MSG.plan, 404));
   if (listing && known && known.until > Date.now()) throw unbriefable(shown, profile, new CompanyError(known.why, 404));
 
@@ -335,7 +337,7 @@ async function fetchLive(shown: string, cashFlow: boolean): Promise<CompanyData>
     if (!(err instanceof CompanyError) || err.status !== 404) throw err;
     if (listing) {
       if (noStatements.size >= 500) noStatements.clear();
-      noStatements.set(shown, { until: Date.now() + REMEMBER_MS, why: err.message });
+      noStatements.set(memo, { until: Date.now() + REMEMBER_MS, why: err.message });
     }
     throw unbriefable(shown, profile, err);
   }
@@ -375,7 +377,8 @@ export async function searchCompanies(query: string): Promise<Suggestion[]> {
   if (!(await liveAvailable())) return [];
   try {
     const url = new URL(`${BASE}/search-name`);
-    url.searchParams.set("query", query);
+    // Lower case, so "Nike" and "nike" are one cached answer instead of two requests.
+    url.searchParams.set("query", query.toLowerCase());
     url.searchParams.set("limit", "20");
     url.searchParams.set("apikey", (await keyInUse()).key);
     const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 }, signal: AbortSignal.timeout(5000), headers: { accept: "application/json" } });

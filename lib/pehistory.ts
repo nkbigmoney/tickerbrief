@@ -1,4 +1,4 @@
-import { fmtX } from "./format";
+import { fmtX, joinWords } from "./format";
 import { shortName } from "./metrics";
 import { priceOn, type PricePoint } from "./prices";
 import type { CompanyData } from "./types";
@@ -57,7 +57,7 @@ export function buildPeHistory(c: CompanyData, points: PricePoint[], today: numb
     );
   }
   const losses = years.filter((y) => y.loss);
-  if (losses.length) parts.push(`There is no figure for ${losses.map((y) => y.year).join(" or ")}, when there was no profit.`);
+  if (losses.length) parts.push(`There is no figure for ${joinWords(losses.map((y) => y.year), "or")}, when there was no profit.`);
   if (c.mixedCurrency) parts.push("The share price and the reports are in different currencies, and every year is converted at today's exchange rate, so the older figures are approximate.");
   parts.push("The figure goes up when the share price climbs faster than profit, and comes down when profit catches up or the price drops. It does not say which happens next.");
   return { years, today, low, high, here: parts.join(" ") };

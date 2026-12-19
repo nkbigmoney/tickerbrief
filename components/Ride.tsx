@@ -1,4 +1,4 @@
-import { currencySymbol, fmtPct, fmtPrice } from "@/lib/format";
+import { currencySymbol, fmtPct, fmtPrice, owned } from "@/lib/format";
 import { fmtDay, spanWords, type Fall, type Growth, type YearRange } from "@/lib/prices";
 import { TermTitle } from "./TermTitle";
 
@@ -63,7 +63,7 @@ export function Ride({ view, currency, name, pays, converted }: { view: RideView
         ) : null}
       </ul>
       <p className="ride-foot">
-        Worked out from {name}&apos;s closing prices: daily for the last year, weekly before that. Past prices say nothing certain about future ones.
+        Worked out from {owned(name)} closing prices: daily for the last year, weekly before that. Past prices say nothing certain about future ones.
       </p>
     </div>
   );

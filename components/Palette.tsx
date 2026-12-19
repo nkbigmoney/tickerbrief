@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { announceNav } from "@/lib/nav";
 import { useEffect, useId, useRef, useState } from "react";
 import { COMPARE_MAX, compareCommand, compareLink, matchPages, resolveName, splitNames, type PageLink } from "@/lib/palette";
 import { useRecent } from "@/lib/recent";
@@ -96,6 +97,7 @@ export function Palette({ showRecent, onClose }: { showRecent: boolean; onClose:
 
   const go = (href: string) => {
     onClose();
+    announceNav(href);
     router.push(href);
   };
 

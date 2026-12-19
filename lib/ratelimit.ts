@@ -40,6 +40,12 @@ export const searchLimiter = createRateLimiter(90, 60_000);
 export const shareLimiter = createRateLimiter(20, 60_000);
 /** Public share pages for everyone together, per server instance, to protect the market-data quota. */
 export const shareGlobalLimiter = createRateLimiter(600, 60 * 60_000);
+/**
+ * Public share pages: how many different companies strangers can open in a day, per server instance.
+ * A company nobody has opened in the last six hours costs up to three requests of the daily allowance,
+ * so without this a stranger walking through tickers could use the whole allowance in minutes.
+ */
+export const shareNewCompanyLimiter = createRateLimiter(40, 24 * 60 * 60_000);
 /** Sign-in attempts: 20 a minute per IP address. */
 export const signinLimiter = createRateLimiter(20, 60_000);
 /** Saving your own data key in Settings: 6 tries a minute per signed-in user. */

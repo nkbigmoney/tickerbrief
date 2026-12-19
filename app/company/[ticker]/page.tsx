@@ -83,6 +83,10 @@ export default async function CompanyPage({ params }: Params) {
   const last = c.years[c.years.length - 1];
   const short = shortName(c.name);
   const sym = currencySymbol(c.currency);
+  // The share price can be in another currency than the reports when no exchange rate is known for the pair.
+  // It is then labelled in its own currency, and nothing that sets the price against profit is worked out.
+  const priceMoney = c.priceCurrency ?? c.currency;
+  const comparable = priceMoney === c.currency;
   const show = (id: (typeof prefs.hide)[number]) => !prefs.hide.includes(id);
   const cash = buildCash(c);
   const changes = buildChanges(c);
@@ -98,7 +102,7 @@ export default async function CompanyPage({ params }: Params) {
   // In the display currency, like every other figure on the page.
   const prices = history ? history.map((x) => ({ d: x.d, p: x.p * priceFactor })) : null;
   const ride = prices && show("ride") ? { fall: biggestFall(prices), range: yearRange(prices), growth: growthSince(prices) } : null;
-  const peHistory = prices && show("pehist") ? buildPeHistory(c, prices, m.pe) : null;
+  const peHistory = prices && show("pehist") && comparable ? buildPeHistory(c, prices, m.pe) : null;
   // The index is a way around the page, not a part of it, so it does not count here.
   const nothingShown = SECTIONS.filter((s) => s.where === "company" && s.id !== "index").every((s) => prefs.hide.includes(s.id));
 
@@ -112,12 +116,12 @@ export default async function CompanyPage({ params }: Params) {
         <CompanyName name={c.name} website={c.about?.website} />
         <div className="facts">
           {c.sector ? <span>{[c.sector, c.industry].filter(Boolean).join(", ")}</span> : null}
-          <span>Share price <b>{fmtPrice(c.price, c.priceCurrency ?? c.currency)}</b></span>
-          <span><Term id="market-cap">Company value</Term> <b>{fmtMoney(c.marketCap, c.priceCurrency ?? c.currency)}</b></span>
+          <span>Share price <b>{fmtPrice(c.price, priceMoney)}</b></span>
+          <span><Term id="market-cap">Company value</Term> <b>{fmtMoney(c.marketCap, priceMoney)}</b></span>
           <span><Term id="fiscal-year">Latest report</Term> <b>{last.year}</b></span>
         </div>
         <div className="co-actions">
-          <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={c.currency} score={strength.score} label={strength.label} tone={strength.tone} />
+          <WatchButton symbol={c.symbol} name={c.name} price={c.price} currency={priceMoney} score={strength.score} label={strength.label} tone={strength.tone} />
           <Link className="btn sm ghost" href={`/compare?t=${encodeURIComponent(c.symbol)}`}>Compare with another company</Link>
           <Link className="btn sm ghost" href={`/portfolio?add=${encodeURIComponent(c.symbol)}`}>Add to portfolio</Link>
           <ShareButton symbol={c.symbol} name={c.name} />
@@ -186,7 +190,7 @@ export default async function CompanyPage({ params }: Params) {
             <h2>Buy strength right now</h2>
             <p>One score out of 100 that rolls the six measures below together at today&apos;s share price.</p>
           </div>
-          <BuyStrength strength={strength} price={c.price} year={last.year} currency={c.currency} />
+          <BuyStrength strength={strength} price={c.price} year={last.year} currency={priceMoney} />
         </section>
       ) : null}
 
@@ -216,7 +220,7 @@ export default async function CompanyPage({ params }: Params) {
             <h2>Share price</h2>
             <p>What the market has paid for one share, day by day. Hover or tap the line for a date.</p>
           </div>
-          <PriceChart points={prices} currency={c.currency} name={short} />
+          <PriceChart points={prices} currency={priceMoney} name={short} />
         </section>
       ) : null}
 
@@ -226,7 +230,7 @@ export default async function CompanyPage({ params }: Params) {
             <h2>Ups and downs</h2>
             <p>How rough the ride has been for someone holding the shares over the last few years.</p>
           </div>
-          <Ride view={ride} currency={c.currency} name={short} pays={!!dividends?.pays} converted={priceFactor !== 1} />
+          <Ride view={ride} currency={priceMoney} name={short} pays={!!dividends?.pays} converted={priceFactor !== 1} />
         </section>
       ) : null}
 
@@ -285,7 +289,7 @@ export default async function CompanyPage({ params }: Params) {
         </section>
       ) : null}
 
-      {show("whatif") ? (
+      {show("whatif") && comparable ? (
         <section className="sec no-print" id="sec-whatif" data-sec="What if?">
           <div className="sec-head">
             <h2>What if?</h2>

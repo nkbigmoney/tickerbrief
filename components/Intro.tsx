@@ -7,7 +7,7 @@ const SWITCH = `try{if(!sessionStorage.getItem("tb_intro")&&!matchMedia("(prefer
 
 /**
  * The stock line from the logo, on its own: it starts from nothing, draws itself left to right,
- * the green dot lands on its tip, and the page comes in behind it. It never blocks a click.
+ * the blue dot lands on its tip, and the page comes in behind it. It never blocks a click.
  */
 export function Intro() {
   return (

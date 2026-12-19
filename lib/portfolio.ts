@@ -40,7 +40,8 @@ export function positionFromBrief(symbol: string, shares: number, cost: number |
   return {
     symbol, name: b.company.name, sector: b.company.sector, shares, cost, price: b.company.price,
     score: b.strength.score, label: b.strength.label, tone: b.strength.tone, weak,
-    dividend: latestDividendPerShare(Array.isArray(b.company.years) ? b.company.years : []),
+    // A payout counted in one currency cannot be set against a price in another.
+    dividend: (b.company.priceCurrency ?? b.company.currency) === b.company.currency ? latestDividendPerShare(Array.isArray(b.company.years) ? b.company.years : []) : null,
   };
 }
 
@@ -185,7 +186,7 @@ export function checkPortfolio(positions: Position[]): Checkup {
   // 4. Holdings whose numbers are weak right now.
   for (const r of rows) {
     if (r.score === null || r.score >= 50) continue;
-    const why = r.weak.length ? ` Its lowest-scoring measures are ${list(r.weak)}.` : "";
+    const why = r.weak.length ? ` Its lowest-scoring ${r.weak.length === 1 ? "measure is" : "measures are"} ${list(r.weak)}.` : "";
     notes.push({
       id: `weak-${r.symbol}`,
       tone: "caution",

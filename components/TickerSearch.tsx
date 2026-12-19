@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { announceNav } from "@/lib/nav";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRecent } from "@/lib/recent";
 import type { Suggestion } from "@/lib/search";
@@ -62,7 +63,9 @@ export function TickerSearch({ showRecent = true }: { showRecent?: boolean }) {
 
   const go = (symbol: string) => {
     setOpen(false);
-    router.push(`/company/${encodeURIComponent(symbol)}`);
+    const href = `/company/${encodeURIComponent(symbol)}`;
+    announceNav(href);
+    router.push(href);
   };
 
   const submit = () => {

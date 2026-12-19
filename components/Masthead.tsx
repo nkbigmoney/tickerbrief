@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { CommandSearch } from "./CommandSearch";
+import { NavTabs } from "./NavTabs";
+import { RouteLine } from "./RouteLine";
 import { SlashSearch } from "./SlashSearch";
 
 /** The mark: a small chart inside a speech bubble, for "the numbers, in plain English". Follows the theme. */
@@ -24,23 +26,7 @@ export async function Masthead() {
           <LogoMark />
           <span>Ticker<span className="brand-b">Brief</span></span>
         </Link>
-        <nav className="mast-nav" aria-label="Main">
-          {user ? (
-            <>
-              <Link href="/dashboard" className="navlink hide-xs">Dashboard</Link>
-              <Link href="/compare" className="navlink">Compare</Link>
-              <Link href="/portfolio" className="navlink">Portfolio</Link>
-              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
-              <Link href="/settings" className="navlink">Settings</Link>
-            </>
-          ) : (
-            <>
-              <a href="/#how" className="navlink hide-sm">How it works</a>
-              <a href="/#samples" className="navlink hide-sm">Sample briefs</a>
-              <Link href="/glossary" className="navlink hide-sm">Glossary</Link>
-            </>
-          )}
-        </nav>
+        <NavTabs signedIn={Boolean(user)} />
         <div className="mast-right">
           {user ? (
             <>
@@ -63,6 +49,7 @@ export async function Masthead() {
           )}
         </div>
       </div>
+      <RouteLine />
     </header>
   );
 }

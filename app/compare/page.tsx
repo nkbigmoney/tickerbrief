@@ -95,7 +95,7 @@ export default async function ComparePage({ searchParams }: Props) {
   const cashCells: (Cell | null)[] = cols.map((c) => {
     const v = c.ok ? buildCash(c.data.company) : null;
     if (!v) return null;
-    return { value: v.conversion, display: v.conversion === null ? "n/a" : `${currencySymbol(c.ok ? c.data.company.currency : "USD")}${v.conversion.toFixed(2)}`, grade: v.grade, tone: v.tone };
+    return { value: v.conversion, display: v.conversion === null ? "n/a" : `${v.conversion < 0 ? "-" : ""}${currencySymbol(c.ok ? c.data.company.currency : "USD")}${Math.abs(v.conversion).toFixed(2)}`, grade: v.grade, tone: v.tone };
   });
   const flagCells: (Cell | null)[] = cols.map((c) => {
     if (!c.ok) return null;
@@ -122,8 +122,9 @@ export default async function ComparePage({ searchParams }: Props) {
     return c.ok && points ? [{ symbol: c.symbol, name: shortName(c.data.company.name), slot: i, points }] : [];
   });
 
+  // The row's leader is green only when its own grade is not a warning: the least weak figure is not a strong one.
   const renderCell = (cell: Cell | null, best: boolean, key: string) => (
-    <td key={key} className={best ? "best" : undefined}>
+    <td key={key} className={best && cell?.tone !== "caution" ? "best" : undefined}>
       {cell ? (
         <>
           <span className="cmp-val">{cell.display}</span>
@@ -144,8 +145,8 @@ export default async function ComparePage({ searchParams }: Props) {
         </span>
         <h1>{cols.map((c) => (c.ok ? shortName(c.data.company.name) : c.symbol)).join(" vs ")}</h1>
         <p className="source">
-          Each company is graded on its own latest annual report. A green figure is the strongest in its row. Companies in
-          different industries often are not a fair match.
+          Each company is graded on its own latest annual report. A green figure is the strongest in its row, unless its
+          own grade is a warning. Companies in different industries often are not a fair match.
         </p>
       </header>
 
@@ -196,11 +197,11 @@ export default async function ComparePage({ searchParams }: Props) {
               })}
               <tr>
                 <th scope="row">Share price</th>
-                {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtPrice(c.data.company.price, c.data.company.currency) } : null, false, c.symbol))}
+                {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtPrice(c.data.company.price, c.data.company.priceCurrency ?? c.data.company.currency) } : null, false, c.symbol))}
               </tr>
               <tr>
                 <th scope="row">Company value</th>
-                {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtMoney(c.data.company.marketCap, c.data.company.currency) } : null, false, c.symbol))}
+                {cols.map((c) => renderCell(c.ok ? { value: null, display: fmtMoney(c.data.company.marketCap, c.data.company.priceCurrency ?? c.data.company.currency) } : null, false, c.symbol))}
               </tr>
               <tr>
                 <th scope="row">Latest report</th>

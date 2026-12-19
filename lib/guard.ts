@@ -55,7 +55,7 @@ export async function guardedLookup(rawTicker: string, opts: { cashFlow?: boolea
   const refused = !byUser.ok ? byUser : byIp && !byIp.ok ? byIp : null;
   if (refused) {
     const retryAfterSec = refused.retryAfterSec;
-    return { ok: false, status: 429, message: `Too many lookups. Try again in ${retryAfterSec} seconds.`, retryAfterSec };
+    return { ok: false, status: 429, message: `Too many lookups. Try again in ${seconds(retryAfterSec)}.`, retryAfterSec };
   }
 
   const settings = Promise.all([getRates(), getPrefs()]);
@@ -77,6 +77,9 @@ export async function guardedLookup(rawTicker: string, opts: { cashFlow?: boolea
   }
 }
 
+/** Companies opened from share links lately, and until when their answer is still in the cache. */
+const shareSeen = new Map<string, number>();
+
 /**
  * For public share pages and their preview images: no sign-in, tighter limits, and figures
  * in the currency the shares trade in, so every viewer sees the same thing.
@@ -97,7 +100,16 @@ export async function publicLookup(rawTicker: string): Promise<Lookup> {
   const refused = !byIp.ok ? byIp : shareGlobalLimiter("all");
   if (!refused.ok) {
     const retryAfterSec = refused.retryAfterSec;
-    return { ok: false, status: 429, message: `Too many requests. Try again in ${retryAfterSec} seconds.`, retryAfterSec };
+    return { ok: false, status: 429, message: `Too many requests. Try again in ${seconds(retryAfterSec)}.`, retryAfterSec };
+  }
+  // A company opened from a share link in the last six hours is answered from the cache. A new one is not,
+  // and only so many new ones are allowed in a day.
+  const now = Date.now();
+  if (!((shareSeen.get(symbol) ?? 0) > now)) {
+    const fresh = shareNewCompanyLimiter("all");
+    if (!fresh.ok) return { ok: false, status: 429, message: "Share pages have opened as many new companies as they can today. Sign in to read this brief, or try again tomorrow.", retryAfterSec: fresh.retryAfterSec };
+    if (shareSeen.size >= 500) shareSeen.clear();
+    shareSeen.set(symbol, now + 6 * 60 * 60 * 1000);
   }
   try {
     // Nothing on a share page is built from the cash flow statement, so it is not asked for.

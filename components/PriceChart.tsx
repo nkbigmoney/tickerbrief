@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { currencySymbol, fmtPct, fmtPrice } from "@/lib/format";
+import { currencySymbol, fmtPct, fmtPrice, owned } from "@/lib/format";
 import { dayMs, inRange, monthTicks, priceChange, type PricePoint, type PriceRange } from "@/lib/prices";
 
 const axis = { fontSize: 12, fill: "var(--muted)", fontFamily: "Inter Variable, Inter, system-ui, sans-serif" };
@@ -40,7 +40,7 @@ export function PriceChart({ points, currency, name }: { points: PricePoint[]; c
   };
 
   return (
-    <figure className="chart price" style={{ margin: 0 }} aria-label={`Line chart of ${name}'s share price over ${span}.`}>
+    <figure className="chart price" style={{ margin: 0 }} aria-label={`Line chart of ${owned(name)} share price over ${span}.`}>
       <div className="price-head">
         <div>
           <h3>Share price</h3>

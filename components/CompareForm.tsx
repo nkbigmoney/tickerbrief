@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { announceNav } from "@/lib/nav";
 import { useState } from "react";
 
 const PATTERN = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
@@ -19,7 +20,9 @@ export function CompareForm({ initial = "" }: { initial?: string }) {
         if (list.some((t) => !PATTERN.test(t))) return setError("Use ticker symbols like AAPL or BRK.B, separated by commas.");
         if (list.length < 2) return setError("Enter at least two tickers to compare.");
         if (list.length > COMPARE_MAX) return setError(`Compare up to ${COMPARE_MAX} companies at a time.`);
-        router.push(`/compare?t=${list.map(encodeURIComponent).join(",")}`);
+        const href = `/compare?t=${list.map(encodeURIComponent).join(",")}`;
+        announceNav(href);
+        router.push(href);
       }}
       noValidate
     >

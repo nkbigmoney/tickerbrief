@@ -162,14 +162,17 @@ export function buildPayouts(c: CompanyData): PayoutView | null {
     const before = [...years].reverse().find((y) => y.buybacks > 0) as PayoutYear;
     parts.push(`${who} made no share buybacks in ${latest.year}${latest.dividends > 0 ? `, though it paid ${money(latest.dividends)} in dividends` : ""}. Its last one was in ${before.year}, when it spent ${money(before.buybacks)}.`);
   }
+  // With no buyback in the latest year, the sentence before this one is about an older buyback,
+  // so the dividends are named: "that" would point at the wrong payout.
+  const onlyDividends = !(latest.buybacks > 0);
   if (ofProfit !== null) {
     parts.push(
       ofProfit > 1
-        ? `That was more than its whole profit for the year (${fmtPct(ofProfit, 0)}), so part of it came from savings or borrowing.`
-        : `That was ${fmtPct(ofProfit, 0)} of its profit for the year.`,
+        ? `${onlyDividends ? "Those dividends were" : "That was"} more than its whole profit for the year (${fmtPct(ofProfit, 0)}), so part of ${onlyDividends ? "them" : "it"} came from savings or borrowing.`
+        : `${onlyDividends ? "Those dividends were" : "That was"} ${fmtPct(ofProfit, 0)} of its profit for the year.`,
     );
   } else if (latest.total > 0 && lastRow.netIncome <= 0) {
-    parts.push("It did this in a year when it made a loss.");
+    parts.push(onlyDividends ? "It paid those dividends in a year when it made a loss." : "It did this in a year when it made a loss.");
   }
   if (shareChange) {
     const pct = fmtPct(Math.abs(shareChange.change));

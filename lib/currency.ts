@@ -11,6 +11,8 @@ export const FALLBACK_RATES: Rates = {
   USD: 1, EUR: 0.922, GBP: 0.77, CAD: 1.426, AUD: 1.52, JPY: 160.7, INR: 92.5, CHF: 0.855, CNY: 6.67, HKD: 7.83,
   SGD: 1.293, MXN: 19.9, BRL: 5.76, KRW: 1319, SEK: 10.36, NOK: 9.86, DKK: 6.89, NZD: 1.85, ZAR: 17.4, ILS: 3.27,
   PLN: 4.1, TRY: 51, THB: 33.9, IDR: 18400, MYR: 4.14, PHP: 64.2, CZK: 22.6, HUF: 340, TWD: 32, SAR: 3.75, AED: 3.6725,
+  // Reporting currencies of companies listed in New York that the live feed has no rate for.
+  ARS: 1623, CLP: 1013, COP: 3471, PEN: 3.47, VND: 26026, KZT: 463, EGP: 54.1, NGN: 1390, PKR: 277, UAH: 45.2, UYU: 41.7,
 };
 
 /** Multiply an amount in `from` by this to get the amount in `to`. Null when a rate is unknown. */

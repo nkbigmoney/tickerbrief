@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { readClientPrefs } from "@/lib/prefs";
 import { Palette } from "./Palette";
 
@@ -13,6 +13,8 @@ export function CommandSearch() {
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  // Closing: the panel fades out first, then shuts.
+  const [leaving, setLeaving] = useState(false);
   const [showRecent, setShowRecent] = useState(true);
   const [mac, setMac] = useState(true);
   const downOutside = useRef(false);
@@ -24,6 +26,20 @@ export function CommandSearch() {
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
 
+  const close = useCallback(() => {
+    // Someone who asked for less motion gets the plain close.
+    if (!dialog.current?.open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setOpen(false);
+    setLeaving(true);
+  }, []);
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setOpen(false), 130);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
+  useEffect(() => {
+    if (!open) setLeaving(false);
+  }, [open]);
+
   useEffect(() => {
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     setMac(isMac);
@@ -32,11 +48,12 @@ export function CommandSearch() {
       const combo = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
       if (e.key.toLowerCase() !== "k" || !combo || e.altKey || e.shiftKey) return;
       e.preventDefault();
-      setOpen((o) => !o);
+      if (dialog.current?.open) close();
+      else setOpen(true);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [close]);
 
   // Going to another page closes it.
   useEffect(() => setOpen(false), [pathname]);
@@ -61,19 +78,24 @@ export function CommandSearch() {
       </button>
       <dialog
         ref={dialog}
-        className="palette"
+        className={leaving ? "palette leaving" : "palette"}
         aria-label="Search"
         onClose={() => setOpen(false)}
+        onCancel={(e) => {
+          // Escape: fade out like every other way of closing.
+          e.preventDefault();
+          close();
+        }}
         onPointerDown={(e) => {
           downOutside.current = outside(e);
         }}
         onClick={(e) => {
           // Only a click that both started and ended on the dimmed area outside closes it, so selecting text by dragging past the edge does not.
-          if (downOutside.current && outside(e)) setOpen(false);
+          if (downOutside.current && outside(e)) close();
           downOutside.current = false;
         }}
       >
-        {open ? <Palette showRecent={showRecent} onClose={() => setOpen(false)} /> : null}
+        {open ? <Palette showRecent={showRecent} onClose={close} /> : null}
       </dialog>
     </>
   );
