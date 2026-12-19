@@ -1,75 +1,91 @@
-# TickerBrief (Beta)
+<p align="center">
+  <img src="public/logo.svg" alt="TickerBrief" height="48">
+</p>
 
-Financial statements and earnings, made simple.
+<p align="center">
+  <strong>Company financials, explained in plain English.</strong><br>
+  Type a ticker and get a one-page brief: six graded measures, five years of charts, and a clear read on what the numbers mean.
+</p>
 
-**Live site:** https://tickerbrief-orpin.vercel.app
+<p align="center">
+  <a href="https://tickerbrief-orpin.vercel.app"><strong>Live demo</strong></a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#deploy-to-vercel">Deploy</a> ·
+  <a href="#license">License</a>
+</p>
 
-
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-15-black" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6" alt="TypeScript">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+</p>
 
 ![TickerBrief home page](docs/home.png)
 
+## Why TickerBrief
 
-## What is in the box
+Annual reports are long, and most stock sites bury the useful numbers under jargon. TickerBrief pulls the figures that matter from a company's income statement, balance sheet and cash flow statement, grades each one against simple rules of thumb, and tells you in a sentence or two what it means and what to ask next. It is built for people who want to understand a business before they think about buying its shares.
 
-- **Scorecard.** Sales growth, profit margin, P/E, debt-to-equity, short-term cushion (current ratio) and return on equity. Each card has the number, a grade, a sentence about this company, and a question worth asking next.
-- **Buy strength.** One score out of 100 that rolls the six scorecard measures together at today's share price, with the points each measure contributed.
-- **Compare.** Put two to four companies side by side: buy strength, every scorecard measure, price and size, dividend yield, cash for each 1 of profit and the number of warning signs, with the strongest figure in each row marked. One chart shows every company's share price from the same starting point, as a percentage change over one or five years (live data only).
-- **Watchlist.** Save companies from their brief and see them on the dashboard with their last price and buy strength. Stored in the browser, so it needs no database.
-- **Portfolio.** Enter the shares you own (and, optionally, what you paid) to see the total value, each holding's share of it, an overall buy strength, pie charts of where the money sits by company and by sector, and notes on what stands out: too much in one company or sector, weak holdings, big moves since purchase. Funds such as VOO or QQQ count toward the totals at their latest price, marked as a fund with no score. Stored in the browser; only tickers are sent to the server.
-- **What if I added…** In the portfolio, type a ticker and an amount of money to see how the total, the mix, the overall score and the yearly dividends would shift, and which notes would appear or go away. It is arithmetic on your own numbers; nothing is saved.
-- **Settings.** Display currency (14 to choose from, converted at the day's exchange rate), light or dark mode, the name your dashboard greets you by, and which parts of the app show (company page sections, recently viewed, the compare chart, portfolio charts and what-if). Saved in a browser cookie.
-- **Back up and move devices.** Settings can download the watchlist, portfolio, notes, recently viewed list and settings as one small file, and load that file in another browser. The file goes from the browser to your own device and back; nothing is uploaded.
-- **Install on your phone.** A web app manifest and icons let phones and computers add TickerBrief to the home screen and open it full-screen. There is no offline mode: numbers always come fresh from the server.
-- **Search by name.** Type "coca cola" or "KO". Common companies are matched from a built-in list; others are looked up with the data provider. Clicking the empty search bar shows recently viewed companies.
-- **Profit vs cash.** Compares each year's profit with the cash that actually came in from running the business, and shows free cash flow (cash left after spending on equipment and buildings).
-- **What changed this year.** The latest annual report next to the one before: sales, profit, margin, debt, cash, share count and dividend, each with the change.
-- **Warning signs.** Flags for patterns that are easy to miss: more shares every year, margins falling three years running, debt growing faster than sales, profit not turning into cash, losses, shrinking sales, owing more than it owns, and dividends bigger than profit.
-- **Dividends and buybacks.** What the company paid per share each year, as a share of today's price and of its profit, and whether it has been growing. Next to it, what the company spent taking its own shares off the market, and the two together as a share of profit. Worked out from the cash flow statement, so it costs no extra requests.
-- **About the company.** What it does, where it is based, who runs it, how many people work there, its website and when its shares first traded, from the listing profile the brief already fetches.
-- **Share price chart.** One and five years of daily closing prices (live data only).
-- **Ups and downs.** The biggest fall in the price history and how long it took to get back, where today's price sits between the year's low and high, and what 1,000 put in at the start would be worth now (live data only).
-- **Price compared with profit, through the years.** The P/E at each financial year-end next to today's, described and never judged (live data only).
-- **Similar companies.** Competitors to open or compare in one click. Common companies come from built-in groups; others are looked up once a day.
-- **Share a brief.** A Share button copies a public link (`/share/AAPL`) that anyone can open without signing in. Pasted into LinkedIn, iMessage or Slack it shows a preview card with the company, buy strength and three grades.
-- **Glossary.** Every term the app uses, in plain English, with a search box and Wikipedia links. Public.
-- **Search from anywhere.** Press Cmd+K (Ctrl+K on Windows), or use the Search button in the top bar, to look up a company from any page. Type a page's name (portfolio, settings, glossary) to jump there, or type "compare" and then two to four companies with commas between them to open them side by side.
-- **Section index.** A jump list for the company page: a rail at the right edge on wide screens, a Sections button in the corner on phones. It can be switched off in Settings.
-- **Open the company's own website.** Double-click (or double-tap) the company's name at the top of its page.
-- **Save a brief as a PDF.** A Save as PDF button opens the print window with a clean, light layout made for paper.
-- **Private notes.** Off by default. Switched on in Settings, each company page gets a notes box saved in the browser and included in the backup file, and the dashboard lists every company you have written about.
-- **Words explained where they appear.** On the company page, the measure names and labels like Company value or Debt are glossary words: point at one or tap it for a short explanation, with links to the glossary and Wikipedia.
-- **Since you added it.** Each watchlist company shows how its price and buy strength have moved since you saved it.
-- **Today's biggest moves.** The dashboard lists the day's five biggest rises and five biggest falls among shares on the New York Stock Exchange and Nasdaq priced at $5 or more, so penny stocks and over-the-counter shares stay out. Two requests, cached for an hour. It only appears with live data, and only if the data plan offers the lists. It can be switched off in Settings.
-- **Moving sand.** The home page sits on a faint pattern of wind ripples in sand, drawn in the page's own colours, that drifts slowly and parts around the pointer. A fainter strip of the same sand runs through the top bar. It holds still for anyone who has reduced motion turned on, is left out when printing, and can be switched off in Settings.
-- **Try it without signing in.** The home page shows a sample brief you can click through (the scorecard, where the sales money went, five years of sales and profit, and a working what-if slider), built from the same demo data and the same code as a real brief. Below it are cards for the four demo companies, which open the public share pages.
-- **Loading screens.** The company, compare and share pages show a grey outline of the page while the numbers are fetched.
-- **Keyboard.** Press `/` on any page to jump to the search box.
-- **Broker import.** Load the positions CSV that Fidelity, Schwab, Vanguard, E*TRADE and most brokers export. The file is read in the browser and never uploaded.
-- **Dividend income.** The portfolio adds up what your holdings pay each year at the latest rate.
-- **Wikipedia links.** Click the title of any scorecard measure for a pop-up that links to the Wikipedia article on that term.
-- **Charts.** Sales and profit, three margins, and what the company owns versus owes, labelled in everyday words. The same numbers are available as a table.
-- **What-if sliders.** Drag growth, margin, P/E and time horizon and watch the arithmetic. They start from last year's numbers, and with growth set to zero the result lands on today's share price.
-- **Sign-in.** Auth.js with GitHub and Google OAuth, plus an optional guest mode for quick testing.
-- **Demo mode.** Works with no API key using sample data for AAPL, MSFT, KO and TSLA.
+## Screenshots
 
-Built with Next.js 15 (App Router), TypeScript, Auth.js v5, Recharts and Zod.
+| The brief | The scorecard |
+| --- | --- |
+| ![A company brief for Apple](docs/brief.png) | ![Six graded measures with plain-English explanations](docs/scorecard.png) |
 
-## Run it on your computer
+| Compare companies | Your portfolio |
+| --- | --- |
+| ![Apple, Microsoft and Coca-Cola side by side](docs/compare.png) | ![Portfolio totals, buy strength and allocation charts](docs/portfolio.png) |
 
-You need Node.js 20 or newer.
+## Features
+
+**Understand a company**
+- **Scorecard.** Sales growth, profit margin, P/E, debt-to-equity, current ratio and return on equity, each with a grade, a one-line explanation and a question worth asking.
+- **Buy strength.** A single score out of 100 that combines the six measures at today's share price, with a breakdown of where the points came from.
+- **Deeper sections.** Profit vs. cash, what changed this year, warning signs, dividends and buybacks, share price history, P/E through the years, and similar companies.
+
+**Compare and track**
+- **Compare.** Two to four companies side by side, with the strongest figure in each row highlighted and a relative price chart.
+- **Watchlist and portfolio.** Track companies and holdings (funds such as VOO or QQQ included), see allocation by company and sector, and try "what if I added…" scenarios. Everything is stored in your browser.
+- **Share a brief.** Public links such as `/share/AAPL` open without signing in and show a rich preview card in Slack, iMessage or LinkedIn.
+
+**Built for everyday use**
+- Search by company name or ticker, with a <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> command palette.
+- 14 display currencies, light and dark themes, and sections you can switch on or off.
+- Backup and restore to move your data between devices, and installable as a home-screen app.
+- A glossary of every term the app uses.
+
+## Tech stack
+
+- [Next.js 15](https://nextjs.org) (App Router) with React 19 and TypeScript
+- [Auth.js](https://authjs.dev) for guest, GitHub and Google sign-in
+- [Recharts](https://recharts.org) for charts, [Zod](https://zod.dev) for validation
+- [Financial Modeling Prep](https://site.financialmodelingprep.com) for market data, [Frankfurter](https://frankfurter.dev) for exchange rates
+- [Vitest](https://vitest.dev) for tests
+
+## Getting started
+
+You'll need **Node.js 20 or newer**.
 
 ```bash
+git clone https://github.com/nkbigmoney/tickerbrief.git
+cd tickerbrief
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000, choose **Continue as guest**, and try `AAPL`. With no setup at all, development mode uses a built-in development secret, guest sign-in and demo data.
+Open [http://localhost:3000](http://localhost:3000), choose **Continue as guest**, and search for `AAPL`.
 
-To add your own keys, copy the example settings file and edit the copy:
+No setup is needed to try it. In development the app uses a built-in secret, enables guest sign-in, and runs on demo data for AAPL, MSFT, KO and TSLA. To use live data or your own sign-in providers, copy the example settings file and fill it in:
 
 ```bash
 cp .env.example .env.local
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"   # paste the output after AUTH_SECRET=
+```
+
+Generate a value for `AUTH_SECRET` with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
 ## Settings (environment variables)
@@ -238,7 +254,7 @@ tests/                  unit tests
 ## Tests
 
 ```bash
-npm test            # 162 unit tests: validation, rate limiting, ratios, wording, data mapping,
+npm test            # 186 unit tests: validation, rate limiting, ratios, wording, data mapping,
                     # share-count fixes, price history, portfolio check-ups, backups and notes
 npm run typecheck
 npm run build
@@ -246,8 +262,16 @@ npm run build
 
 The data-mapping tests feed the code responses shaped like the provider's and check error handling for plan limits, quota and bad keys. They do not call the real service, so do one live lookup yourself after adding a key.
 
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, please make sure `npm run typecheck`, `npm test` and `npm run build` all pass.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
 ## Disclaimer
 
-TickerBrief is for information and learning only. It is not financial, investment, tax or legal advice, and nothing in it is a recommendation to buy or sell anything. Data can be delayed, incomplete or wrong. The demo figures are rough and hand-entered, with made-up share prices.
+TickerBrief is for information and education only. It is not financial, investment, tax or legal advice, and nothing in it is a recommendation to buy or sell any security. Data may be delayed, incomplete or inaccurate. Demo figures are approximate and use made-up share prices.
 
-Live data is provided by Financial Modeling Prep. Check their terms before sharing the site widely: free plans are meant for personal use and may require attribution or a different plan for public display.
+Live data is provided by Financial Modeling Prep. Review their terms before running a public instance: free plans are intended for personal use and may require attribution or a paid plan for public display.

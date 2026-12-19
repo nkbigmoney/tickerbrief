@@ -2,6 +2,7 @@
   "name": "tickerbrief",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Financial statements and valuation ratios, translated into plain-English scorecards.",
   "scripts": {
     "dev": "next dev --turbopack",
